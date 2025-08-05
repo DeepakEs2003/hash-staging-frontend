@@ -34,6 +34,15 @@ yarn-error.*
 .env*.local
 .env
 
+# Android
+android/
+
+# iOS
+ios/
+
+
+
+
 # typescript
 *.tsbuildinfo
 
