@@ -41,7 +41,7 @@ export const fetchOnboardingData = async (userEmail: string, retryCount = 0, isN
   }
 };
 
-export const saveScreen1Data = async (userEmail: string, data: { FirstName: string; LastName: string }) => {
+export const saveScreen1Data = async (userEmail: string, data: { FirstName: string; LastName: string; PhoneNumber?: string }) => {
   try {
     const response = await fetch('https://hash-backend-eight.vercel.app/api/screen1', {
       method: 'POST',

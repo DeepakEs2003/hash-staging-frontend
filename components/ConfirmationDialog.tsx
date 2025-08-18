@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import React, { useEffect, useRef, useState } from 'react';
-import { Animated, Modal, StyleSheet, Text, TouchableOpacity, View, ActivityIndicator } from 'react-native';
+import { ActivityIndicator, Animated, Modal, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 
 interface ConfirmationDialogProps {
   visible: boolean;
@@ -10,7 +10,7 @@ interface ConfirmationDialogProps {
   cancelText?: string;
   onConfirm: () => void;
   onCancel: () => void;
-  confirmType?: 'default' | 'danger'; // for coloring confirm button/icon
+  confirmType?: 'default' | 'danger' | 'success'; // for coloring confirm button/icon
   isLoading?: boolean; // <-- Add this prop
 }
 
@@ -105,9 +105,21 @@ const ConfirmationDialog: React.FC<ConfirmationDialogProps> = ({
         >
           <View style={styles.iconWrapper}>
             <Ionicons
-              name={confirmType === 'danger' ? 'warning-outline' : 'help-circle-outline'}
+              name={
+                confirmType === 'danger' 
+                  ? 'warning-outline' 
+                  : confirmType === 'success'
+                  ? 'checkmark-circle-outline'
+                  : 'help-circle-outline'
+              }
               size={40}
-              color={confirmType === 'danger' ? '#FF4B2B' : '#FFB300'}
+              color={
+                confirmType === 'danger' 
+                  ? '#FF4B2B' 
+                  : confirmType === 'success'
+                  ? '#4CAF50'
+                  : '#FFB300'
+              }
             />
           </View>
           <Text style={styles.title}>{title}</Text>
@@ -121,7 +133,8 @@ const ConfirmationDialog: React.FC<ConfirmationDialogProps> = ({
             <TouchableOpacity
               style={[
                 styles.confirmButton, 
-                confirmType === 'danger' && styles.dangerButton
+                confirmType === 'danger' && styles.dangerButton,
+                confirmType === 'success' && styles.successButton
               ]}
               onPress={onConfirm}
               disabled={isLoading}
@@ -180,15 +193,17 @@ const styles = StyleSheet.create({
   },
   buttonRow: {
     flexDirection: 'row',
-    justifyContent: 'flex-end',
+    justifyContent: 'center',
     width: '100%',
+    gap: 12,
   },
   cancelButton: {
-    marginRight: 16,
     paddingVertical: 10,
     paddingHorizontal: 18,
     borderRadius: 8,
     backgroundColor: '#F5F5F5',
+    flex: 1,
+    alignItems: 'center',
   },
   cancelText: {
     color: '#888',
@@ -200,6 +215,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 18,
     borderRadius: 8,
     backgroundColor: '#FF5A1F',
+    flex: 1,
+    alignItems: 'center',
   },
   confirmText: {
     color: '#fff',
@@ -211,6 +228,9 @@ const styles = StyleSheet.create({
   },
   dangerText: {
     color: '#fff',
+  },
+  successButton: {
+    backgroundColor: '#4CAF50',
   },
 });
 

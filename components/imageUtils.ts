@@ -242,4 +242,4 @@ export async function compressMultipleImages(
   }
   
   return compressedImages;
-} 
+}

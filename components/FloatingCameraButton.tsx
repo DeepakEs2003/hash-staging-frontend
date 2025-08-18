@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
 import React from 'react';
-import { Platform, StyleSheet, TouchableOpacity, ViewStyle } from 'react-native';
+import { Platform, StyleSheet, TouchableOpacity, ViewStyle, Image } from 'react-native';
 
 interface FloatingCameraButtonProps {
   onPress: () => void;
@@ -13,7 +13,11 @@ const FloatingCameraButton: React.FC<FloatingCameraButtonProps> = ({ onPress, st
     onPress={onPress}
     activeOpacity={0.8}
   >
-    <Ionicons name="camera" size={32} color="#fff" />
+    <Image 
+      source={require('@/assets/images/camera-ai.png')} 
+      style={styles.cameraIcon}
+      resizeMode="contain"
+    />
   </TouchableOpacity>
 );
 
@@ -22,7 +26,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     right: 24,
     bottom: Platform.OS === 'ios' ? 120 : 100,
-    backgroundColor: '#FF5A1F',
+    backgroundColor: '#2A9D8F',
     width: 60,
     height: 60,
     borderRadius: 30,
@@ -34,6 +38,10 @@ const styles = StyleSheet.create({
     shadowRadius: 6,
     elevation: 8,
     zIndex: 100,
+  },
+  cameraIcon: {
+    width: 32,
+    height: 32,
   },
 });
 

@@ -30,7 +30,7 @@ function MainApp() {
 
   // If signed in but onboarding not completed, redirect to onboarding
   if (!isOnboarded) {
-    return <Redirect href="/(onboarding)/screen1" />;
+    return <Redirect href="/(onboarding)/choice-screen" />;
   }
 
   // If signed in and onboarding completed, show the tab navigator

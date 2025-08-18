@@ -10,7 +10,7 @@ import AddMedicationModal from '@/components/medications-tab/AddMedicationModal'
 import MedicationsHeader from '@/components/medications-tab/MedicationsHeader';
 import { medicationService } from '../../services/medication-service';
 import { Medication } from '../../types/analysis';
-import { MaterialIcons } from '@expo/vector-icons';
+import { MaterialIcons, MaterialCommunityIcons } from '@expo/vector-icons';
 
 export default function OnboardingScreen7() {
   const { user } = useUser();
@@ -145,12 +145,12 @@ export default function OnboardingScreen7() {
                   <Ionicons
                     name={isExpanded ? 'chevron-up' : 'chevron-down'}
                     size={18}
-                    color="#FF5A1F"
+                    color="#2A9D8F"
                   />
                 </TouchableOpacity>
               )}
               <TouchableOpacity onPress={() => handleEdit(item.id)} style={styles.iconBtn}>
-                <MaterialIcons name="edit" size={22} color="#FF5A1F" />
+                <MaterialIcons name="edit" size={22} color="#2A9D8F" />
               </TouchableOpacity>
               <TouchableOpacity onPress={() => handleDelete(item.id)} style={styles.iconBtn}>
                 <Ionicons name="trash-outline" size={22} color="#FF4B2B" />
@@ -177,6 +177,34 @@ export default function OnboardingScreen7() {
       </View>
     );
   };
+
+  // Empty state component
+  const EmptyState = () => (
+    <View style={styles.emptyContainer}>
+      <View style={styles.emptyIconContainer}>
+        <MaterialCommunityIcons 
+          name="pill" 
+          size={60} 
+          color="#2A9D8F" 
+        />
+      </View>
+      <Text style={styles.emptyTitle}>No Medications Yet</Text>
+      <Text style={styles.emptyDescription}>
+        Start tracking your medications to get personalized insights and reminders.
+      </Text>
+      <TouchableOpacity 
+        style={styles.emptyAddButton}
+        onPress={() => setShowAddModal(true)}
+      >
+        <MaterialCommunityIcons 
+          name="plus" 
+          size={24} 
+          color="#fff" 
+        />
+        <Text style={styles.emptyAddButtonText}>Add Your First Medication</Text>
+      </TouchableOpacity>
+    </View>
+  );
 
   const handleNext = useCallback(async () => {
     // Always POST, do not skip if no change
@@ -235,15 +263,19 @@ export default function OnboardingScreen7() {
     >
       <MedicationsHeader onAdd={() => setShowAddModal(true)} />
       <View style={{ flex: 1 }}>
-        <FlatList
-          data={medications}
-          keyExtractor={(item) => item.id}
-          renderItem={renderMedication}
-          contentContainerStyle={styles.listContent}
-          showsVerticalScrollIndicator={true}
-          refreshing={loading}
-          onRefresh={fetchMedications}
-        />
+        {medications.length === 0 ? (
+          <EmptyState />
+        ) : (
+          <FlatList
+            data={medications}
+            keyExtractor={(item) => item.id}
+            renderItem={renderMedication}
+            contentContainerStyle={styles.listContent}
+            showsVerticalScrollIndicator={true}
+            refreshing={loading}
+            onRefresh={fetchMedications}
+          />
+        )}
       </View>
       <ConfirmationDialog
         visible={showDialog}
@@ -349,7 +381,7 @@ const styles = StyleSheet.create({
   medicationName: {
     fontSize: 16,
     fontWeight: '600',
-    color: '#524500',
+    color: '#002B20',
   },
   iconRow: {
     flexDirection: 'row',
@@ -363,12 +395,12 @@ const styles = StyleSheet.create({
   },
   medicationDose: {
     fontSize: 14,
-    color: '#7D7562',
+    color: '#002B20',
     marginBottom: 4,
   },
   medicationFrequency: {
     fontSize: 14,
-    color: '#7D7562',
+    color: '#002B20',
     marginBottom: 4,
   },
   timeRow: {
@@ -378,11 +410,54 @@ const styles = StyleSheet.create({
   },
   timeText: {
     fontSize: 14,
-    color: '#7D7562',
+    color: '#002B20',
   },
   medicationNotes: {
     fontSize: 14,
-    color: '#7D7562',
+    color: '#002B20',
     marginTop: 4,
+  },
+  // New styles for empty state
+  emptyContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 20,
+    backgroundColor: '#F5F5F5',
+  },
+  emptyIconContainer: {
+    backgroundColor: '#E0F0E0',
+    borderRadius: 30,
+    padding: 15,
+    marginBottom: 15,
+  },
+  emptyTitle: {
+    fontSize: 20,
+    fontWeight: 'bold',
+    color: '#333',
+    marginBottom: 10,
+    textAlign: 'center',
+  },
+  emptyDescription: {
+    fontSize: 16,
+    color: '#666',
+    textAlign: 'center',
+    marginBottom: 25,
+    lineHeight: 22,
+  },
+  emptyAddButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#2A9D8F',
+    borderRadius: 10,
+    paddingVertical: 12,
+    paddingHorizontal: 25,
+    elevation: 3,
+  },
+  emptyAddButtonText: {
+    color: '#fff',
+    fontSize: 16,
+    fontWeight: 'bold',
+    marginLeft: 10,
   },
 }); 

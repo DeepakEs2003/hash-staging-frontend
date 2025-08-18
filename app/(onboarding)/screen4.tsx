@@ -1,10 +1,19 @@
 import { useAuth, useUser } from '@clerk/clerk-expo';
 import { router } from 'expo-router';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
-import { ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ScrollView, StyleSheet, Text, TouchableOpacity, View, Alert, TextInput } from 'react-native';
 import OnboardingLayout from './components/OnboardingLayout';
 import { useOnboarding } from './components/OnboardingContext';
 import { Ionicons } from '@expo/vector-icons';
+
+// Add validation errors interface
+interface ValidationErrors {
+  heightFt?: string;
+  heightInches?: string;
+  heightCm?: string;
+  weightKg?: string;
+  weightLb?: string;
+}
 
 export default function OnboardingScreen4() {
   const { user } = useUser();
@@ -22,12 +31,171 @@ export default function OnboardingScreen4() {
   // Loading state for fetch
   const [loading, setLoading] = useState(false);
 
+  // Add validation errors state
+  const [validationErrors, setValidationErrors] = useState<ValidationErrors>({});
+
   const [heightUnit, setHeightUnit] = useState('ft');
   const [weightUnit, setWeightUnit] = useState('kg');
   const [selectedHeightFeet, setSelectedHeightFeet] = useState(5);
   const [selectedHeightInches, setSelectedHeightInches] = useState(8);
   const [selectedHeightCm, setSelectedHeightCm] = useState(170);
   const [selectedWeight, setSelectedWeight] = useState(70);
+
+  // Validation functions
+  const validateHeight = useCallback((value: number, unit: 'ft' | 'in' | 'cm'): string | undefined => {
+    switch (unit) {
+      case 'ft':
+        if (value < 1 || value > 8) return 'Height must be between 1-8 feet';
+        break;
+      case 'in':
+        if (value < 0 || value > 11) return 'Inches must be between 0-11';
+        break;
+      case 'cm':
+        if (value < 30 || value > 272) return 'Height must be between 30-272 cm';
+        break;
+    }
+    
+    return undefined;
+  }, []);
+
+  const validateWeight = useCallback((value: number, unit: 'kg' | 'lb'): string | undefined => {
+    switch (unit) {
+      case 'kg':
+        if (value < 2 || value > 635) return 'Weight must be between 2-635 kg';
+        break;
+      case 'lb':
+        if (value < 4.4 || value > 1400) return 'Weight must be between 4.4-1400 lbs';
+        break;
+    }
+    
+    return undefined;
+  }, []);
+
+  // Enhanced handlers with validation
+  const handleHeightFeetChange = useCallback((value: number) => {
+    setSelectedHeightFeet(value);
+    const error = validateHeight(value, 'ft');
+    setValidationErrors(prev => ({
+      ...prev,
+      heightFt: error
+    }));
+  }, [validateHeight]);
+
+  const handleHeightInchesChange = useCallback((value: number) => {
+    setSelectedHeightInches(value);
+    const error = validateHeight(value, 'in');
+    setValidationErrors(prev => ({
+      ...prev,
+      heightInches: error
+    }));
+  }, [validateHeight]);
+
+  const handleHeightCmChange = useCallback((value: number) => {
+    setSelectedHeightCm(value);
+    const error = validateHeight(value, 'cm');
+    setValidationErrors(prev => ({
+      ...prev,
+      heightCm: error
+    }));
+  }, [validateHeight]);
+
+  const handleWeightChange = useCallback((value: number) => {
+    setSelectedWeight(value);
+    const error = validateWeight(value, weightUnit as 'kg' | 'lb');
+    setValidationErrors(prev => ({
+      ...prev,
+      [weightUnit === 'kg' ? 'weightKg' : 'weightLb']: error
+    }));
+  }, [validateWeight, weightUnit]);
+
+  // Add handler for direct text input
+  const handleWeightTextChange = useCallback((text: string) => {
+    // Allow empty string for better UX
+    if (text === '') {
+      setSelectedWeight(0);
+      setValidationErrors(prev => ({
+        ...prev,
+        [weightUnit === 'kg' ? 'weightKg' : 'weightLb']: undefined
+      }));
+      return;
+    }
+    
+    const value = parseFloat(text);
+    if (!isNaN(value)) {
+      setSelectedWeight(value);
+      const error = validateWeight(value, weightUnit as 'kg' | 'lb');
+      setValidationErrors(prev => ({
+        ...prev,
+        [weightUnit === 'kg' ? 'weightKg' : 'weightLb']: error
+      }));
+    }
+  }, [validateWeight, weightUnit]);
+
+  const handleHeightFeetTextChange = useCallback((text: string) => {
+    // Allow empty string for better UX
+    if (text === '') {
+      setSelectedHeightFeet(0);
+      setValidationErrors(prev => ({
+        ...prev,
+        heightFt: undefined
+      }));
+      return;
+    }
+    
+    const value = parseInt(text);
+    if (!isNaN(value)) {
+      setSelectedHeightFeet(value);
+      const error = validateHeight(value, 'ft');
+      setValidationErrors(prev => ({
+        ...prev,
+        heightFt: error
+      }));
+    }
+  }, [validateHeight]);
+
+  const handleHeightInchesTextChange = useCallback((text: string) => {
+    // Allow empty string for better UX
+    if (text === '') {
+      setSelectedHeightInches(0);
+      setValidationErrors(prev => ({
+        ...prev,
+        heightInches: undefined
+      }));
+      return;
+    }
+    
+    const value = parseInt(text);
+    if (!isNaN(value)) {
+      setSelectedHeightInches(value);
+      const error = validateHeight(value, 'in');
+      setValidationErrors(prev => ({
+        ...prev,
+        heightInches: error
+      }));
+    }
+  }, [validateHeight]);
+
+  const handleHeightCmTextChange = useCallback((text: string) => {
+    // Allow empty string for better UX
+    if (text === '') {
+      setSelectedHeightCm(0);
+      setValidationErrors(prev => ({
+        ...prev,
+        heightCm: undefined
+      }));
+      return;
+    }
+    
+    const value = parseInt(text);
+    if (!isNaN(value)) {
+      setSelectedHeightCm(value);
+      const error = validateHeight(value, 'cm');
+      setValidationErrors(prev => ({
+        ...prev,
+        heightCm: error
+      }));
+    }
+  }, [validateHeight]);
 
   // Initialize local state from context when returning to this screen
   useEffect(() => {
@@ -84,6 +252,13 @@ export default function OnboardingScreen4() {
   }, [user, height_ft, height_inches, height_cm, weight_kg, weight_lb, setHeightFt, setHeightInches, setHeightCm, setWeightKg, setWeightLb]);
 
   const handleNext = useCallback(async () => {
+    // Check for validation errors
+    const hasErrors = Object.values(validationErrors).some(error => error);
+    if (hasErrors) {
+      Alert.alert('Validation Error', 'Please fix the validation errors before continuing. Check that measurement values are within valid ranges.');
+      return;
+    }
+
     // If no change, skip POST and navigate immediately
     const newHeightFt = heightUnit === 'ft' ? String(selectedHeightFeet) : '';
     const newHeightInches = heightUnit === 'ft' ? String(selectedHeightInches) : '';
@@ -145,7 +320,7 @@ export default function OnboardingScreen4() {
     } catch (error: any) {
       alert('Error saving data: ' + error.message);
     }
-  }, [user, heightUnit, weightUnit, selectedHeightFeet, selectedHeightInches, selectedHeightCm, selectedWeight, setHeightFt, setHeightInches, setHeightCm, setWeightKg, setWeightLb, originalHeightFt, originalHeightInches, originalHeightCm, originalWeightKg, originalWeightLb]);
+  }, [user, heightUnit, weightUnit, selectedHeightFeet, selectedHeightInches, selectedHeightCm, selectedWeight, setHeightFt, setHeightInches, setHeightCm, setWeightKg, setWeightLb, originalHeightFt, originalHeightInches, originalHeightCm, originalWeightKg, originalWeightLb, validationErrors]);
 
   const handleBack = useCallback(() => {
     router.push('/(onboarding)/screen3');
@@ -153,26 +328,23 @@ export default function OnboardingScreen4() {
 
   const handleHeightUnitChange = useCallback((value: string) => {
     setHeightUnit(value);
+    // Clear validation errors when switching units
+    setValidationErrors(prev => ({
+      ...prev,
+      heightFt: undefined,
+      heightInches: undefined,
+      heightCm: undefined
+    }));
   }, []);
 
   const handleWeightUnitChange = useCallback((value: string) => {
     setWeightUnit(value);
-  }, []);
-
-  const handleHeightFeetChange = useCallback((value: number) => {
-    setSelectedHeightFeet(value);
-  }, []);
-
-  const handleHeightInchesChange = useCallback((value: number) => {
-    setSelectedHeightInches(value);
-  }, []);
-
-  const handleHeightCmChange = useCallback((value: number) => {
-    setSelectedHeightCm(value);
-  }, []);
-
-  const handleWeightChange = useCallback((value: number) => {
-    setSelectedWeight(value);
+    // Clear validation errors when switching units
+    setValidationErrors(prev => ({
+      ...prev,
+      weightKg: undefined,
+      weightLb: undefined
+    }));
   }, []);
 
   // Generate arrays for picker data
@@ -350,7 +522,7 @@ export default function OnboardingScreen4() {
       <View style={styles2.cardsContainer}>
         {/* Height Card */}
         <View style={styles2.card}>
-          <Ionicons name="resize" size={32} color="#FF5A1F" style={styles2.icon} />
+          <Ionicons name="resize" size={32} color="#2A9D8F" style={styles2.icon} />
           <Text style={styles2.cardLabel}>Height</Text>
           <UnitToggle
             options={['ft', 'cm']}
@@ -361,37 +533,72 @@ export default function OnboardingScreen4() {
             {heightUnit === 'ft' ? (
               <>
                 <View style={styles2.pickerCol}>
-                  <Text style={styles2.pickerValue}>{selectedHeightFeet}</Text>
+                  <TextInput
+                    style={styles2.textInput}
+                    value={String(selectedHeightFeet)}
+                    onChangeText={handleHeightFeetTextChange}
+                    keyboardType="numeric"
+                    textAlign="center"
+                    maxLength={1}
+                    selectTextOnFocus={true}
+                    onFocus={(e) => e.target.setNativeProps({ selection: { start: 0, end: String(selectedHeightFeet).length } })}
+                  />
                   <Text style={styles2.pickerSuffix}>ft</Text>
                   <View style={styles2.pickerButtons}>
-                    <TouchableOpacity onPress={() => handleHeightFeetChange(Math.max(1, selectedHeightFeet - 1))} style={styles2.pickerBtn}><Ionicons name="remove" size={20} color="#FF5A1F" /></TouchableOpacity>
-                    <TouchableOpacity onPress={() => handleHeightFeetChange(Math.min(8, selectedHeightFeet + 1))} style={styles2.pickerBtn}><Ionicons name="add" size={20} color="#FF5A1F" /></TouchableOpacity>
+                    <TouchableOpacity onPress={() => handleHeightFeetChange(Math.max(1, selectedHeightFeet - 1))} style={styles2.pickerBtn}><Ionicons name="remove" size={20} color="#2A9D8F" /></TouchableOpacity>
+                    <TouchableOpacity onPress={() => handleHeightFeetChange(Math.min(8, selectedHeightFeet + 1))} style={styles2.pickerBtn}><Ionicons name="add" size={20} color="#2A9D8F" /></TouchableOpacity>
                   </View>
                 </View>
                 <View style={styles2.pickerCol}>
-                  <Text style={styles2.pickerValue}>{selectedHeightInches}</Text>
+                  <TextInput
+                    style={styles2.textInput}
+                    value={String(selectedHeightInches)}
+                    onChangeText={handleHeightInchesTextChange}
+                    keyboardType="numeric"
+                    textAlign="center"
+                    maxLength={2}
+                    selectTextOnFocus={true}
+                    onFocus={(e) => e.target.setNativeProps({ selection: { start: 0, end: String(selectedHeightInches).length } })}
+                  />
                   <Text style={styles2.pickerSuffix}>in</Text>
                   <View style={styles2.pickerButtons}>
-                    <TouchableOpacity onPress={() => handleHeightInchesChange(Math.max(0, selectedHeightInches - 1))} style={styles2.pickerBtn}><Ionicons name="remove" size={20} color="#FF5A1F" /></TouchableOpacity>
-                    <TouchableOpacity onPress={() => handleHeightInchesChange(Math.min(11, selectedHeightInches + 1))} style={styles2.pickerBtn}><Ionicons name="add" size={20} color="#FF5A1F" /></TouchableOpacity>
+                    <TouchableOpacity onPress={() => handleHeightInchesChange(Math.max(0, selectedHeightInches - 1))} style={styles2.pickerBtn}><Ionicons name="remove" size={20} color="#2A9D8F" /></TouchableOpacity>
+                    <TouchableOpacity onPress={() => handleHeightInchesChange(Math.min(11, selectedHeightInches + 1))} style={styles2.pickerBtn}><Ionicons name="add" size={20} color="#2A9D8F" /></TouchableOpacity>
                   </View>
                 </View>
               </>
             ) : (
-              <View style={styles2.pickerColWide}>
-                <Text style={styles2.pickerValue}>{selectedHeightCm}</Text>
-                <Text style={styles2.pickerSuffix}>cm</Text>
-                <View style={styles2.pickerButtons}>
-                  <TouchableOpacity onPress={() => handleHeightCmChange(Math.max(50, selectedHeightCm - 1))} style={styles2.pickerBtn}><Ionicons name="remove" size={20} color="#FF5A1F" /></TouchableOpacity>
-                  <TouchableOpacity onPress={() => handleHeightCmChange(Math.min(249, selectedHeightCm + 1))} style={styles2.pickerBtn}><Ionicons name="add" size={20} color="#FF5A1F" /></TouchableOpacity>
+                              <View style={styles2.pickerColWide}>
+                  <TextInput
+                    style={styles2.textInput}
+                    value={String(selectedHeightCm)}
+                    onChangeText={handleHeightCmTextChange}
+                    keyboardType="numeric"
+                    textAlign="center"
+                    maxLength={3}
+                    selectTextOnFocus={true}
+                    onFocus={(e) => e.target.setNativeProps({ selection: { start: 0, end: String(selectedHeightCm).length } })}
+                  />
+                  <Text style={styles2.pickerSuffix}>cm</Text>
+                  <View style={styles2.pickerButtons}>
+                    <TouchableOpacity onPress={() => handleHeightCmChange(Math.max(50, selectedHeightCm - 1))} style={styles2.pickerBtn}><Ionicons name="remove" size={20} color="#2A9D8F" /></TouchableOpacity>
+                    <TouchableOpacity onPress={() => handleHeightCmChange(Math.min(249, selectedHeightCm + 1))} style={styles2.pickerBtn}><Ionicons name="add" size={20} color="#2A9D8F" /></TouchableOpacity>
+                  </View>
                 </View>
-              </View>
             )}
           </View>
+          {/* Height error at bottom center */}
+          {(validationErrors.heightFt || validationErrors.heightInches || validationErrors.heightCm) && (
+            <View style={styles2.cardErrorContainer}>
+              <Text style={styles2.cardErrorText}>
+                {validationErrors.heightFt || validationErrors.heightInches || validationErrors.heightCm}
+              </Text>
+            </View>
+          )}
         </View>
         {/* Weight Card */}
         <View style={styles2.card}>
-          <Ionicons name="barbell" size={32} color="#FF5A1F" style={styles2.icon} />
+          <Ionicons name="barbell" size={32} color="#2A9D8F" style={styles2.icon} />
           <Text style={styles2.cardLabel}>Weight</Text>
           <UnitToggle
             options={['kg', 'lb']}
@@ -400,14 +607,31 @@ export default function OnboardingScreen4() {
           />
           <View style={styles2.pickerRowCenter}>
             <View style={styles2.pickerColWide}>
-              <Text style={styles2.pickerValue}>{selectedWeight}</Text>
+              <TextInput
+                style={styles2.textInput}
+                value={String(selectedWeight)}
+                onChangeText={handleWeightTextChange}
+                keyboardType="numeric"
+                textAlign="center"
+                maxLength={4}
+                selectTextOnFocus={true}
+                onFocus={(e) => e.target.setNativeProps({ selection: { start: 0, end: String(selectedWeight).length } })}
+              />
               <Text style={styles2.pickerSuffix}>{weightUnit}</Text>
               <View style={styles2.pickerButtons}>
-                <TouchableOpacity onPress={() => handleWeightChange(Math.max(1, selectedWeight - 1))} style={styles2.pickerBtn}><Ionicons name="remove" size={20} color="#FF5A1F" /></TouchableOpacity>
-                <TouchableOpacity onPress={() => handleWeightChange(Math.min(weightUnit === 'kg' ? 200 : 439, selectedWeight + 1))} style={styles2.pickerBtn}><Ionicons name="add" size={20} color="#FF5A1F" /></TouchableOpacity>
+                <TouchableOpacity onPress={() => handleWeightChange(Math.max(weightUnit === 'kg' ? 2 : 4.4, selectedWeight - 1))} style={styles2.pickerBtn}><Ionicons name="remove" size={20} color="#2A9D8F" /></TouchableOpacity>
+                <TouchableOpacity onPress={() => handleWeightChange(Math.min(weightUnit === 'kg' ? 635 : 1400, selectedWeight + 1))} style={styles2.pickerBtn}><Ionicons name="add" size={20} color="#2A9D8F" /></TouchableOpacity>
               </View>
             </View>
           </View>
+          {/* Weight error at bottom center */}
+          {(validationErrors.weightKg || validationErrors.weightLb) && (
+            <View style={styles2.cardErrorContainer}>
+              <Text style={styles2.cardErrorText}>
+                {validationErrors.weightKg || validationErrors.weightLb}
+              </Text>
+            </View>
+          )}
         </View>
       </View>
     </OnboardingLayout>
@@ -433,7 +657,7 @@ const styles = StyleSheet.create({
   },
   unitToggle: {
     flexDirection: 'row',
-    backgroundColor: '#F5F5DC',
+    backgroundColor: '#F0F0F0',
     borderRadius: 20,
     padding: 4,
     marginBottom: 20,
@@ -446,7 +670,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   unitOptionSelected: {
-    backgroundColor: '#FF5A1F',
+    backgroundColor: '#2A9D8F',
     borderRadius: 20,
   },
   unitText: {
@@ -499,7 +723,7 @@ const styles = StyleSheet.create({
   },
   pickerItemText: {
     fontSize: 16,
-    color: '#7D7562',
+    color: '#002B20',
     fontWeight: '400',
   },
   selectedItemText: {
@@ -553,15 +777,15 @@ const styles2 = StyleSheet.create({
   cardLabel: {
     fontSize: 18,
     fontWeight: '700',
-    color: '#524500',
+    color: '#002B20',
     marginBottom: 12,
   },
   pickerRow: {
     flexDirection: 'row',
-    justifyContent: 'center',
+    justifyContent: 'space-between',
     alignItems: 'flex-end',
     marginTop: 12,
-    gap: 16,
+    paddingHorizontal: 20,
   },
   pickerRowCenter: {
     flexDirection: 'row',
@@ -571,21 +795,36 @@ const styles2 = StyleSheet.create({
   },
   pickerCol: {
     alignItems: 'center',
-    minWidth: 60,
+    flex: 1,
+    maxWidth: 80,
   },
   pickerColWide: {
     alignItems: 'center',
     minWidth: 80,
   },
+  textInput: {
+    fontSize: 32,
+    fontWeight: 'bold',
+    color: '#2A9D8F',
+    marginBottom: 2,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderWidth: 1,
+    borderColor: '#F0F0F0',
+    borderRadius: 8,
+    backgroundColor: '#FAFAFA',
+    minWidth: 60,
+    textAlign: 'center',
+  },
   pickerValue: {
     fontSize: 32,
     fontWeight: 'bold',
-    color: '#FF5A1F',
+    color: '#2A9D8F',
     marginBottom: 2,
   },
   pickerSuffix: {
     fontSize: 16,
-    color: '#7D7562',
+    color: '#002B20',
     marginBottom: 8,
   },
   pickerButtons: {
@@ -593,9 +832,32 @@ const styles2 = StyleSheet.create({
     gap: 8,
   },
   pickerBtn: {
-    backgroundColor: '#F5F5DC',
+    backgroundColor: '#F0F0F0',
     borderRadius: 16,
     padding: 4,
     marginHorizontal: 2,
+  },
+  errorContainer: {
+    height: 20,
+    justifyContent: 'center',
+    marginTop: 4,
+  },
+  errorText: {
+    color: '#2A9D8F',
+    fontSize: 12,
+    textAlign: 'center',
+    height: 16,
+    lineHeight: 16,
+  },
+  cardErrorContainer: {
+    marginTop: 12,
+    paddingHorizontal: 8,
+  },
+  cardErrorText: {
+    color: '#2A9D8F',
+    fontSize: 14,
+    fontWeight: '500',
+    textAlign: 'center',
+    lineHeight: 18,
   },
 });

@@ -1,17 +1,18 @@
+import { useOnboardingDataContext } from '@/app/(onboarding)/components/OnboardingDataContext';
 import { useUser } from '@clerk/clerk-expo';
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
-import { NavigationProp, useNavigation } from '@react-navigation/native';
 import * as ImagePicker from 'expo-image-picker';
-import React, { useState, useRef, useEffect } from 'react';
-import { Alert, Image, StyleSheet, Text, TouchableOpacity, View, ScrollView, Dimensions, Modal, ActivityIndicator, Animated, TouchableWithoutFeedback } from 'react-native';
-import { compressImageIfTooLarge } from './imageUtils';
-import ImageAnalysisScreen from './analysis-screen-components/ImageAnalysisScreen';
-import { useOnboardingDataContext } from '@/app/(onboarding)/components/OnboardingDataContext';
-import ComparisonResultScreen from './analysis-screen-components/ComparisonResultScreen';
-import MultiItemAnalysisScreen from './analysis-screen-components/MultiItemAnalysisScreen';
-import { handleSaveImages } from './analysis-screen-components/imageAnalysisHandlers';
+import React, { useEffect, useRef, useState } from 'react';
+import { ActivityIndicator, Alert, Animated, Dimensions, Image, Modal, ScrollView, StyleSheet, Text, TouchableOpacity, TouchableWithoutFeedback, View } from 'react-native';
+import SnapTrackHeader from './snap-track-tab/SnapTrackHeader';
+import MealScannerHeader from './snap-track-tab/MealScannerHeader';
 import { handleComparison as handleComparisonHandler } from './analysis-screen-components/comparisonHandlers';
+import ComparisonResultScreen from './analysis-screen-components/ComparisonResultScreen';
+import { handleSaveImages } from './analysis-screen-components/imageAnalysisHandlers';
+import ImageAnalysisScreen from './analysis-screen-components/ImageAnalysisScreen';
+import MultiItemAnalysisScreen from './analysis-screen-components/MultiItemAnalysisScreen';
 import FamilyMemberSelector from './FamilyMemberSelector';
+import { compressImageIfTooLarge } from './imageUtils';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
@@ -64,10 +65,6 @@ const fetchMedicationsForCurrentTime = async (userId: string) => {
 };
 
 const FloatingCameraScreen: React.FC<{ onBack?: () => void }> = ({ onBack }) => {
-  console.log('🔄 FloatingCameraScreen rendered with onBack:', !!onBack);
-  console.log('🔄 onBack function reference:', onBack?.toString().substring(0, 50) + '...');
-  console.log('🔄 FloatingCameraScreen - onBack function type:', typeof onBack);
-  console.log('🔄 FloatingCameraScreen - onBack function exists:', !!onBack);
   const [analysisImageUri, setAnalysisImageUri] = useState<string | null>(null);
   const [capturedImages, setCapturedImages] = useState<string[]>([]);
   const [isInCaptureMode, setIsInCaptureMode] = useState(false);
@@ -81,37 +78,11 @@ const FloatingCameraScreen: React.FC<{ onBack?: () => void }> = ({ onBack }) => 
   const modalOpacityAnim = useRef(new Animated.Value(0)).current;
   const [analysisResult, setAnalysisResult] = useState<any>(null);
   
-  // Debug effect to track analysis result changes
-  useEffect(() => {
-    console.log('🔄 FloatingCameraScreen - analysisResult state changed:', !!analysisResult);
-    if (analysisResult) {
-      console.log('🔄 Analysis result state updated:', analysisResult);
-    }
-  }, [analysisResult]);
 
-  // Debug effect to track isInCaptureMode changes
-  useEffect(() => {
-    console.log('🔄 FloatingCameraScreen - isInCaptureMode state changed:', isInCaptureMode);
-  }, [isInCaptureMode]);
-
-  // Debug effect to track capturedImages changes
-  useEffect(() => {
-    console.log('🔄 FloatingCameraScreen - capturedImages state changed, length:', capturedImages.length);
-  }, [capturedImages]);
-
-  // Debug effect to track analysisImageUri changes
-  useEffect(() => {
-    console.log('🔄 FloatingCameraScreen - analysisImageUri state changed:', !!analysisImageUri);
-  }, [analysisImageUri]);
   const [comparisonResult, setComparisonResult] = useState<any>(null);
+  const [comparisonImages, setComparisonImages] = useState<string[]>([]);
   
-  // Debug effect to track comparisonResult changes
-  useEffect(() => {
-    console.log('🔄 FloatingCameraScreen - comparisonResult state changed:', !!comparisonResult);
-    if (comparisonResult) {
-      console.log('🔄 Comparison result state updated:', comparisonResult);
-    }
-  }, [comparisonResult]);
+
   const [multiItemAnalysisResult, setMultiItemAnalysisResult] = useState<any>(null);
   const [multiItemImages, setMultiItemImages] = useState<string[]>([]);
   const [selectedMultiItem, setSelectedMultiItem] = useState<number | 'summary' | null>(null);
@@ -164,6 +135,22 @@ const FloatingCameraScreen: React.FC<{ onBack?: () => void }> = ({ onBack }) => 
   const firstName = onboardingData?.screen1?.FirstName;
   const { user } = useUser();
 
+  // Check permissions on component mount
+  useEffect(() => {
+    const checkPermissions = async () => {
+      try {
+        const cameraStatus = await ImagePicker.getCameraPermissionsAsync();
+        const mediaLibraryStatus = await ImagePicker.getMediaLibraryPermissionsAsync();
+        
+
+      } catch (error) {
+        console.error('❌ Error checking permissions:', error);
+      }
+    };
+    
+    checkPermissions();
+  }, []);
+
   // Show custom modal instead of opening camera directly
   const handleUploadPress = () => {
     setShowSourceModal(true);
@@ -173,6 +160,13 @@ const FloatingCameraScreen: React.FC<{ onBack?: () => void }> = ({ onBack }) => 
   const captureImage = async () => {
     setShowSourceModal(false); // <-- Close modal immediately
     try {
+      // Request camera permissions first
+      const { status } = await ImagePicker.requestCameraPermissionsAsync();
+      if (status !== 'granted') {
+        Alert.alert('Permission Required', 'Camera permission is required to take photos.');
+        return;
+      }
+
       const result = await ImagePicker.launchCameraAsync({
         mediaTypes: ImagePicker.MediaTypeOptions.Images,
         allowsEditing: true,
@@ -205,6 +199,13 @@ const FloatingCameraScreen: React.FC<{ onBack?: () => void }> = ({ onBack }) => 
   const addImageFromGallery = async () => {
     setShowSourceModal(false); // <-- Close modal immediately
     try {
+      // Request photo library permissions first
+      const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
+      if (status !== 'granted') {
+        Alert.alert('Permission Required', 'Photo library permission is required to select photos.');
+        return;
+      }
+
       const result = await ImagePicker.launchImageLibraryAsync({
         mediaTypes: ImagePicker.MediaTypeOptions.Images,
         allowsEditing: true,
@@ -244,7 +245,6 @@ const FloatingCameraScreen: React.FC<{ onBack?: () => void }> = ({ onBack }) => 
   };
 
   const handleComparison = async () => {
-    console.log('🔄 Comparison button pressed');
     setShowFamilyMemberSelector(true);
     setPendingAction('comparison');
   };
@@ -278,9 +278,9 @@ const FloatingCameraScreen: React.FC<{ onBack?: () => void }> = ({ onBack }) => 
         member // Pass selected family member
       );
       // Don't call onBack here - let the ImageAnalysisScreen handle it
-      console.log('🔄 Analysis completed, showing ImageAnalysisScreen');
     } else if (pendingAction === 'comparison') {
-      console.log('🔄 Starting comparison process...');
+      // Store the images before they get cleared
+      setComparisonImages([...capturedImages]);
       await handleComparisonHandler(
         capturedImages,
         userId,
@@ -292,7 +292,6 @@ const FloatingCameraScreen: React.FC<{ onBack?: () => void }> = ({ onBack }) => 
         member // Pass selected family member
       );
       // Don't call onBack here - let the ComparisonResultScreen handle it
-      console.log('🔄 Comparison completed, showing ComparisonResultScreen');
     }
     
     setPendingAction(null);
@@ -335,6 +334,13 @@ const FloatingCameraScreen: React.FC<{ onBack?: () => void }> = ({ onBack }) => 
       // Replace single selected image with new capture
       const selectedIndex = Array.from(selectedImages)[0];
       try {
+        // Request camera permissions first
+        const { status } = await ImagePicker.requestCameraPermissionsAsync();
+        if (status !== 'granted') {
+          Alert.alert('Permission Required', 'Camera permission is required to take photos.');
+          return;
+        }
+
         const result = await ImagePicker.launchCameraAsync({
           mediaTypes: ImagePicker.MediaTypeOptions.Images,
           allowsEditing: false,
@@ -380,52 +386,168 @@ const FloatingCameraScreen: React.FC<{ onBack?: () => void }> = ({ onBack }) => 
   }
 
   if (analysisImageUri && analysisResult) {
-    console.log('🔄 FloatingCameraScreen - Rendering ImageAnalysisScreen');
-    console.log('🔄 FloatingCameraScreen - analysisImageUri:', !!analysisImageUri);
-    console.log('🔄 FloatingCameraScreen - analysisResult:', !!analysisResult);
     return (
       <ImageAnalysisScreen
         imageUri={analysisImageUri}
         analysisResult={analysisResult}
         onBack={() => {
-          console.log('🔄 ImageAnalysisScreen back button pressed');
-          console.log('🔄 ImageAnalysisScreen - Resetting state variables');
           setAnalysisImageUri(null);
           setAnalysisResult(null);
           setIsInCaptureMode(false); // Reset capture mode to show camera interface
           setCapturedImages([]); // Clear captured images
-          console.log('🔄 ImageAnalysisScreen - State reset completed');
           
           // For single image analysis, don't call parent onBack
           // This allows "Try Again" to show camera interface
-          console.log('🔄 ImageAnalysisScreen - Single image analysis: Not calling parent onBack, letting component reset internally');
         }}
         onCloseModal={() => {
-          console.log('🔄 ImageAnalysisScreen - OK button pressed, closing modal');
           // Call parent onBack to close the entire modal
           if (onBack) {
-            console.log('🔄 ImageAnalysisScreen - Calling parent onBack to close modal');
             onBack();
-          } else {
-            console.log('🔄 ImageAnalysisScreen - No parent onBack function available');
           }
         }}
+        onEdit={async (newDishName) => {
+          console.log('🔄 ImageAnalysisScreen - Edit button pressed');
+          console.log('🔄 New dish name:', newDishName);
+          console.log('🔄 Edited dish name being sent to backend:', newDishName);
+          
+          if (!newDishName || !analysisImageUri || !user?.primaryEmailAddress?.emailAddress) {
+            console.log('🔄 Missing required data for re-analysis');
+            return;
+          }
+
+          try {
+            setLoading(true);
+            
+            // Fetch medications for current time
+            const userId = user.primaryEmailAddress.emailAddress;
+            const medsForNowMapped = await fetchMedicationsForCurrentTime(userId);
+
+            // Convert image to base64
+            const { base64 } = await compressImageIfTooLarge(analysisImageUri);
+            const base64Url = `data:image/jpeg;base64,${base64}`;
+
+            // Prepare payload with new dish name
+            const payload = {
+              messages: [
+                {
+                  role: 'user',
+                  content: JSON.stringify({
+                    type: 'analysis_request',
+                    step: 'analyze', // Use analyze step to consider the edited dish name
+                    image: base64Url,
+                    food_name: newDishName, // Include the new dish name
+                    medications: medsForNowMapped,
+                  }),
+                },
+              ],
+            };
+
+            console.log('🔄 FloatingCameraScreen - Payload with edited dish name sent (base64 image omitted)');
+
+            // Send to food analysis API
+            const response = await fetch('https://hash-backend-eight.vercel.app/api/food-analysis', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify(payload),
+            });
+
+            if (!response.ok) {
+              throw new Error(`HTTP error! status: ${response.status}`);
+            }
+
+            const data = await response.json();
+            console.log('🔄 New analysis result with updated dish name:', data);
+            console.log('🔄 Backend response food_name:', data.food_name);
+            console.log('🔄 Backend response analysis contains dishName:', data.analysis ? JSON.parse(data.analysis).dishName : 'No analysis');
+            
+            // Update the analysis result with new data
+            setAnalysisResult(data);
+
+            // Store updated analysis in history
+            try {
+              const historyPayload = {
+                user_id: userId,
+                type: 'analysis',
+                image_uri: base64Url,
+                family_member: selectedFamilyMember ? (selectedFamilyMember.name || 'me') : 'me',
+                ...data,
+              };
+              fetch('https://hash-backend-eight.vercel.app/api/history', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(historyPayload),
+              })
+                .then(res => res.json())
+                .catch(err => console.error('Failed to store updated analysis history:', err));
+            } catch (err) {
+              console.error('Error preparing updated analysis history:', err);
+            }
+
+          } catch (error) {
+            console.error('Error re-analyzing with new dish name:', error);
+            Alert.alert('Error', 'Failed to update analysis. Please try again.');
+          } finally {
+            setLoading(false);
+          }
+        }}
+        onIngredientsUpdate={async (newAnalysisResult) => {
+          
+                      if (!newAnalysisResult || !user?.primaryEmailAddress?.emailAddress) {
+              return;
+            }
+
+          try {
+            setLoading(true);
+            
+            // Update the analysis result with new data
+            setAnalysisResult(newAnalysisResult);
+
+            // Store updated analysis in history
+            try {
+              const userId = user.primaryEmailAddress.emailAddress;
+              const { base64 } = await compressImageIfTooLarge(analysisImageUri);
+              const base64Url = `data:image/jpeg;base64,${base64}`;
+              
+              const historyPayload = {
+                user_id: userId,
+                type: 'analysis',
+                image_uri: base64Url,
+                family_member: selectedFamilyMember ? (selectedFamilyMember.name || 'me') : 'me',
+                ...newAnalysisResult,
+              };
+              fetch('https://hash-backend-eight.vercel.app/api/history', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(historyPayload),
+              })
+                .then(res => res.json())
+                .catch(err => console.error('Failed to store updated analysis history:', err));
+            } catch (err) {
+              console.error('Error preparing updated analysis history:', err);
+            }
+
+          } catch (error) {
+            console.error('Error updating analysis with new ingredients:', error);
+            Alert.alert('Error', 'Failed to update analysis. Please try again.');
+          } finally {
+            setLoading(false);
+          }
+        }}
+        isLoading={loading}
       />
     );
   }
 
   if (comparisonResult) {
-    console.log('🔄 FloatingCameraScreen - Rendering ComparisonResultScreen');
-    console.log('🔄 FloatingCameraScreen - comparisonResult:', !!comparisonResult);
     return (
       <ComparisonResultScreen
         result={comparisonResult}
+        images={comparisonImages}
         onBack={() => {
-          console.log('🔄 ComparisonResultScreen back button pressed');
           setComparisonResult(null);
+          setComparisonImages([]);
           // Call parent onBack to close modal and trigger refresh
           if (onBack) {
-            console.log('🔄 ComparisonResultScreen back pressed, closing modal');
             onBack();
           }
         }}
@@ -450,7 +572,6 @@ const FloatingCameraScreen: React.FC<{ onBack?: () => void }> = ({ onBack }) => 
             setCapturedImages([]); // Clear captured images
             // Call parent onBack to close modal and trigger refresh
             if (onBack) {
-              console.log('🔄 Multi-item ImageAnalysisScreen back pressed, closing modal');
               onBack();
             }
           }}
@@ -471,7 +592,6 @@ const FloatingCameraScreen: React.FC<{ onBack?: () => void }> = ({ onBack }) => 
             setCapturedImages([]); // Clear captured images
             // Call parent onBack to close modal and trigger refresh
             if (onBack) {
-              console.log('🔄 Multi-item ImageAnalysisScreen back pressed, closing modal');
               onBack();
             }
           }}
@@ -491,7 +611,6 @@ const FloatingCameraScreen: React.FC<{ onBack?: () => void }> = ({ onBack }) => 
           setMultiItemImages([]);
           // Call parent onBack to close modal and trigger refresh
           if (onBack) {
-            console.log('🔄 MultiItemAnalysisScreen back pressed, closing modal');
             onBack();
           }
         }}
@@ -500,18 +619,10 @@ const FloatingCameraScreen: React.FC<{ onBack?: () => void }> = ({ onBack }) => 
   }
 
   if (isInCaptureMode) {
-    console.log('🔄 FloatingCameraScreen - Rendering capture mode UI');
-    console.log('🔄 FloatingCameraScreen - capturedImages length:', capturedImages.length);
     return (
       <View style={styles.container}>
         {/* Header */}
-        <View style={styles.header}>
-          <TouchableOpacity onPress={onBack} style={styles.backButton}>
-            <Ionicons name="arrow-back" size={24} color="#222" />
-          </TouchableOpacity>
-          <Text style={styles.headerTitle}>Meal Scanner</Text>
-         
-        </View>
+        <MealScannerHeader onBack={onBack} />
 
         {/* Captured Images Display */}
         <View style={styles.imagesContainer}>
@@ -925,30 +1036,24 @@ const FloatingCameraScreen: React.FC<{ onBack?: () => void }> = ({ onBack }) => 
     );
   }
 
-  console.log('🔄 FloatingCameraScreen - Rendering initial camera UI');
+
   return (
     <View style={styles.container}>
       {/* Header */}
-      <View style={styles.header}>
-        <TouchableOpacity onPress={onBack} style={styles.backButton}>
-          <Ionicons name="arrow-back" size={24} color="#222" />
-        </TouchableOpacity>
-        <Text style={styles.headerTitle}>Snap and Track</Text>
-        
-      </View>
+      <SnapTrackHeader onBack={onBack} />
 
       {/* Greeting Card */}
       <View style={{
         flexDirection: 'row',
         alignItems: 'center',
-        backgroundColor: '#FFF6ED',
+        backgroundColor: '#F0F0F0',
         borderRadius: 18,
         marginHorizontal: 20,
         marginTop: 12,
         marginBottom: 10,
         paddingVertical: 18,
         paddingHorizontal: 20,
-        shadowColor: '#FF4B2B',
+        shadowColor: '#2A9D8F',
         shadowOffset: { width: 0, height: 2 },
         shadowOpacity: 0.07,
         shadowRadius: 8,
@@ -959,7 +1064,7 @@ const FloatingCameraScreen: React.FC<{ onBack?: () => void }> = ({ onBack }) => 
           <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 2 }}>
             <Text style={{ fontSize: 26, marginRight: 6 }}>👋</Text>
             <Text style={{
-              color: '#FF4B2B',
+              color: '#2A9D8F',
               fontSize: 22,
               fontWeight: '700',
               marginRight: 2,
@@ -980,7 +1085,7 @@ const FloatingCameraScreen: React.FC<{ onBack?: () => void }> = ({ onBack }) => 
         {onboardingData?.screen1?.AvatarUrl && (
           <Image
             source={{ uri: onboardingData.screen1.AvatarUrl }}
-            style={{ width: 48, height: 48, borderRadius: 24, marginLeft: 12, borderWidth: 2, borderColor: '#FF4B2B', backgroundColor: '#fff' }}
+            style={{ width: 48, height: 48, borderRadius: 24, marginLeft: 12, borderWidth: 2, borderColor: '#2A9D8F', backgroundColor: '#fff' }}
             resizeMode="cover"
           />
         )}
@@ -991,7 +1096,11 @@ const FloatingCameraScreen: React.FC<{ onBack?: () => void }> = ({ onBack }) => 
 
       {/* Photo Upload Area */}
       <TouchableOpacity style={styles.uploadArea} onPress={handleUploadPress} activeOpacity={0.8}>
-        <MaterialCommunityIcons name="camera-plus-outline" size={40} color="#fff" />
+        <Image 
+          source={require('@/assets/images/float-camera-screen.png')} 
+          style={styles.cameraIcon}
+          resizeMode="contain"
+        />
         <Text style={styles.uploadText}>Take a snap or upload photo</Text>
       </TouchableOpacity>
 
@@ -1039,13 +1148,13 @@ const FloatingCameraScreen: React.FC<{ onBack?: () => void }> = ({ onBack }) => 
                   <Ionicons name="close" size={26} color="#888" />
                 </TouchableOpacity>
                 {/* Icon */}
-                <View style={{ backgroundColor: '#FFF3E0', borderRadius: 32, padding: 14, marginBottom: 10 }}>
-                  <Ionicons name="camera" size={38} color="#FE3301" />
+                <View style={{ backgroundColor: '#F0F0F0', borderRadius: 32, padding: 14, marginBottom: 10 }}>
+                  <Ionicons name="camera" size={38} color="#2A9D8F" />
                 </View>
                 {/* Title */}
-                <Text style={{ fontSize: 20, fontWeight: 'bold', marginBottom: 4, color: '#222', textAlign: 'center' }}>Select Image Source</Text>
+                <Text style={{ fontSize: 20, fontWeight: 'bold', marginBottom: 4, color: '#002B20', textAlign: 'center' }}>Select Image Source</Text>
                 {/* Subtitle */}
-                <Text style={{ fontSize: 15, color: '#666', marginBottom: 22, textAlign: 'center' }}>
+                <Text style={{ fontSize: 15, color: '#002B20', marginBottom: 22, textAlign: 'center' }}>
                   How would you like to add your meal photo?
                 </Text>
                 {/* Take Photo Button */}
@@ -1054,12 +1163,12 @@ const FloatingCameraScreen: React.FC<{ onBack?: () => void }> = ({ onBack }) => 
                     width: '100%',
                     paddingVertical: 16,
                     borderRadius: 10,
-                    backgroundColor: '#FE3301',
+                    backgroundColor: '#2A9D8F',
                     marginBottom: 12,
                     alignItems: 'center',
                     flexDirection: 'row',
                     justifyContent: 'center',
-                    shadowColor: '#FE3301',
+                    shadowColor: '#2A9D8F',
                     shadowOffset: { width: 0, height: 2 },
                     shadowOpacity: 0.12,
                     shadowRadius: 4,
@@ -1082,12 +1191,12 @@ const FloatingCameraScreen: React.FC<{ onBack?: () => void }> = ({ onBack }) => 
                     width: '100%',
                     paddingVertical: 16,
                     borderRadius: 10,
-                    backgroundColor: '#FFD2C2',
+                    backgroundColor: '#F0F0F0',
                     marginBottom: 0,
                     alignItems: 'center',
                     flexDirection: 'row',
                     justifyContent: 'center',
-                    shadowColor: '#FE3301',
+                    shadowColor: '#2A9D8F',
                     shadowOffset: { width: 0, height: 2 },
                     shadowOpacity: 0.08,
                     shadowRadius: 4,
@@ -1095,8 +1204,8 @@ const FloatingCameraScreen: React.FC<{ onBack?: () => void }> = ({ onBack }) => 
                   onPress={addImageFromGallery}
                   activeOpacity={0.85}
                 >
-                  <Ionicons name="images-outline" size={22} color="#FE3301" style={{ marginRight: 10 }} />
-                  <Text style={{ color: '#FE3301', fontSize: 16, fontWeight: '700' }}>Choose from Gallery</Text>
+                  <Ionicons name="images-outline" size={22} color="#2A9D8F" style={{ marginRight: 10 }} />
+                  <Text style={{ color: '#2A9D8F', fontSize: 16, fontWeight: '700' }}>Choose from Gallery</Text>
                 </TouchableOpacity>
               </Animated.View>
             </TouchableWithoutFeedback>
@@ -1108,7 +1217,7 @@ const FloatingCameraScreen: React.FC<{ onBack?: () => void }> = ({ onBack }) => 
       {isCompressing && (
         <View style={styles.loadingOverlay}>
           <View style={styles.loadingContainer}>
-            <ActivityIndicator size="large" color="#FF5A1F" />
+            <ActivityIndicator size="large" color="#2A9D8F" />
             <Text style={styles.loadingText}>Processing image...</Text>
             <Text style={styles.loadingSubtext}>Please wait while we optimize your photo</Text>
           </View>
@@ -1121,7 +1230,7 @@ const FloatingCameraScreen: React.FC<{ onBack?: () => void }> = ({ onBack }) => 
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F9F6EF',
+    backgroundColor: '#FFFFFF',
     paddingTop: 4,
     paddingHorizontal: 0,
   },
@@ -1147,7 +1256,7 @@ const styles = StyleSheet.create({
     borderRadius: 18,
     overflow: 'hidden',
     borderWidth: 2,
-    borderColor: '#FF4B2B',
+    borderColor: '#2A9D8F',
   },
   avatar: {
     width: '100%',
@@ -1192,6 +1301,10 @@ const styles = StyleSheet.create({
     fontSize: 16,
     marginTop: 12,
     fontWeight: '500',
+  },
+  cameraIcon: {
+    width: 40,
+    height: 40,
   },
   // New styles for capture mode
   imagesContainer: {
@@ -1252,7 +1365,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 8, // moved inward from -5
     right: 8, // moved inward from -5
-    backgroundColor: '#FE3301',
+    backgroundColor: '#002B20',
     borderRadius: 11,
     width: 22,
     height: 22,
@@ -1291,13 +1404,13 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
     borderWidth: 3,
-    borderColor: '#FE3301', // changed from #007AFF
+    borderColor: '#2A9D8F', // changed from #007AFF
   },
   shutterInner: {
     width: 50,
     height: 50,
     borderRadius: 25,
-    backgroundColor: '#FE3301', // changed from #007AFF
+    backgroundColor: '#2A9D8F', // changed from #007AFF
   },
   placeholderButton: {
     width: 40,
@@ -1322,34 +1435,34 @@ const styles = StyleSheet.create({
   keepScanningButton: {
     flex: 1,
     paddingVertical: 14,
-    backgroundColor: '#FFD2C2', // more saturated light orange for secondary
+    backgroundColor: '#F0F0F0',
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: '#FE3301',
+    borderColor: '#2A9D8F',
   },
   keepScanningText: {
-    color: '#FE3301',
+    color: '#2A9D8F',
     fontSize: 15,
     fontWeight: '600',
     textAlign: 'center',
   },
   comparisonButton: {
     flex: 1,
-    backgroundColor: '#FFD2C2', // more saturated light orange for secondary
+    backgroundColor: '#E8F4F1',
     paddingVertical: 14,
     borderRadius: 8,
     borderWidth: 1,
-    borderColor: '#FE3301',
+    borderColor: '#2A9D8F',
   },
   comparisonText: {
-    color: '#FE3301',
+    color: '#2A9D8F',
     fontSize: 15,
     fontWeight: '600',
     textAlign: 'center',
   },
   saveButton: {
     flex: 1,
-    backgroundColor: '#FE3301', // brand orange for primary
+    backgroundColor: '#2A9D8F',
     paddingVertical: 14,
     borderRadius: 8,
   },
@@ -1361,7 +1474,7 @@ const styles = StyleSheet.create({
   },
   saveButtonFull: {
     flex: 1,
-    backgroundColor: '#FE3301', // brand orange for primary
+    backgroundColor: '#2A9D8F',
     paddingVertical: 14,
     borderRadius: 8,
     marginHorizontal: 20,

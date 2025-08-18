@@ -1,9 +1,11 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { View, Text, TouchableOpacity, StyleSheet, Pressable, Image, ScrollView, Dimensions, Animated, Easing, ActivityIndicator, Modal } from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet, Pressable, Image, ScrollView, Dimensions, Animated, Easing, ActivityIndicator, Modal, TextInput } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import Svg, { Circle } from 'react-native-svg';
 import Markdown from 'react-native-markdown-display';
 import { Flame, Egg, Wheat, Droplet, Sprout, Zap, Check, AlertCircle, AlertTriangle, Info, CheckCircle, HelpCircle } from 'lucide-react-native';
+import { compressImageIfTooLarge } from '../imageUtils';
+import IngredientsModal from './IngredientsModal';
 
 type HealthCategory = 'Clearly Healthy' | 'Clearly Unhealthy' | 'Mixed' | 'Borderline' | 'Unknown';
 
@@ -13,6 +15,9 @@ interface ImageAnalysisScreenProps {
   images?: string[];
   onBack?: () => void;
   onCloseModal?: () => void;
+  onEdit?: (newDishName?: string) => void;
+  onIngredientsUpdate?: (newAnalysisResult: any) => void; // New prop for ingredients analysis updates
+  isLoading?: boolean; // Add loading state
 }
 
 const COLORS = {
@@ -183,12 +188,74 @@ function getFirstNumber(value: string | number | undefined): string {
   return match ? match[1] : value;
 }
 
-const ImageAnalysisScreen: React.FC<ImageAnalysisScreenProps> = ({ imageUri, analysisResult, images, onBack, onCloseModal }) => {
+const ImageAnalysisScreen: React.FC<ImageAnalysisScreenProps> = ({ imageUri, analysisResult, images, onBack, onCloseModal, onEdit, onIngredientsUpdate, isLoading }) => {
   const [selectedTab, setSelectedTab] = useState<'Nutrition' | 'Insights'>('Nutrition');
   const [showScoreInfo, setShowScoreInfo] = useState(false);
   const [categoryExpanded, setCategoryExpanded] = useState(false);
   const [showImagePreview, setShowImagePreview] = useState(false);
   const [showNoFoodModal, setShowNoFoodModal] = useState(false);
+  const [isEditingDishName, setIsEditingDishName] = useState(false);
+  const [editedDishName, setEditedDishName] = useState('');
+  const [dishNameError, setDishNameError] = useState<string | null>(null);
+  const [showLimitMessage, setShowLimitMessage] = useState(false);
+  // State for ingredients modal
+  const [showIngredientsModal, setShowIngredientsModal] = useState(false);
+
+  // Validation function for dish name
+  const validateDishName = (name: string): string | null => {
+    if (name.length > 50) {
+      return 'Dish name must be 50 characters or less';
+    }
+    
+    // Check for special characters (only allow letters, numbers, spaces, &, and parentheses)
+    const validPattern = /^[a-zA-Z0-9\s&()]+$/;
+    if (!validPattern.test(name)) {
+      return 'Only letters, numbers, spaces, &, and parentheses () are allowed';
+    }
+    
+    // Check for multiple consecutive spaces
+    if (/\s{2,}/.test(name)) {
+      return 'Multiple spaces are not allowed';
+    }
+    
+    // Check for leading/trailing spaces
+    if (name.trim() !== name) {
+      return 'Leading and trailing spaces are not allowed';
+    }
+    
+    return null;
+  };
+
+  // Handle dish name change with validation
+  const handleDishNameChange = (text: string) => {
+    // Only allow letters, numbers, spaces, &, and parentheses
+    const cleanText = text.replace(/[^a-zA-Z0-9\s&()]/g, '');
+    
+    // Remove multiple consecutive spaces
+    const singleSpaced = cleanText.replace(/\s+/g, ' ');
+    
+    // If the cleaned text would exceed 50 characters, don't update
+    if (singleSpaced.length > 50) {
+      setShowLimitMessage(true);
+      // Hide the message after 2 seconds
+      setTimeout(() => setShowLimitMessage(false), 2000);
+      return; // Don't update the state, effectively blocking input
+    }
+    
+    setShowLimitMessage(false); // Clear limit message if under limit
+    setEditedDishName(singleSpaced);
+    
+    // Validate the cleaned text
+    const error = validateDishName(singleSpaced);
+    setDishNameError(error);
+  };
+
+
+
+  // Function to open ingredients modal
+  const openIngredientsModal = () => {
+    setShowIngredientsModal(true);
+  };
 
   // Debug: Log the received data
   console.log('🔄 ImageAnalysisScreen - Component rendered with props:', {
@@ -280,7 +347,7 @@ const ImageAnalysisScreen: React.FC<ImageAnalysisScreenProps> = ({ imageUri, ana
   if (!analysisResult) {
     return (
       <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#fff' }}>
-        <ActivityIndicator size="large" color={COLORS.primary} />
+        <ActivityIndicator size="large" color={'#2A9D8F'} />
         <Text style={{ marginTop: 16, color: COLORS.textSecondary }}>Loading analysis...</Text>
       </View>
     );
@@ -326,6 +393,13 @@ const ImageAnalysisScreen: React.FC<ImageAnalysisScreenProps> = ({ imageUri, ana
     processingLevel = unifiedMeal.detailedBreakdown?.processingLevel || processingLevel;
     healthImplications = unifiedMeal.detailedBreakdown?.healthImplications || healthImplications;
   }
+
+  // Initialize edited dish name
+  useEffect(() => {
+    setEditedDishName(dishName);
+  }, [dishName]);
+
+
 
   const fiber = nutritionalInfo.fiber_g;
   const sugar = nutritionalInfo.sugar_g;
@@ -409,6 +483,52 @@ const ImageAnalysisScreen: React.FC<ImageAnalysisScreenProps> = ({ imageUri, ana
 
   return (
     <View style={{ flex: 1 }}>
+      {/* Loading Overlay */}
+      {isLoading && (
+        <View style={{
+          position: 'absolute',
+          top: 0,
+          left: 0,
+          right: 0,
+          bottom: 0,
+          backgroundColor: 'rgba(0,0,0,0.5)',
+          justifyContent: 'center',
+          alignItems: 'center',
+          zIndex: 1000,
+        }}>
+          <View style={{
+            backgroundColor: '#fff',
+            borderRadius: 16,
+            padding: 24,
+            alignItems: 'center',
+            shadowColor: '#000',
+            shadowOpacity: 0.25,
+            shadowRadius: 20,
+            shadowOffset: { width: 0, height: 10 },
+            elevation: 10,
+          }}>
+            <ActivityIndicator size="large" color={COLORS.primary} />
+            <Text style={{
+              marginTop: 16,
+              fontSize: 16,
+              fontWeight: '600',
+              color: COLORS.text,
+              textAlign: 'center',
+            }}>
+              Updating analysis...
+            </Text>
+            <Text style={{
+              marginTop: 8,
+              fontSize: 14,
+              color: COLORS.textSecondary,
+              textAlign: 'center',
+            }}>
+              Please wait while we re-analyze with the new dish name
+            </Text>
+          </View>
+        </View>
+      )}
+      
       {/* No Food Detected Modal */}
       <Modal
         visible={showNoFoodModal}
@@ -545,7 +665,7 @@ const ImageAnalysisScreen: React.FC<ImageAnalysisScreenProps> = ({ imageUri, ana
                 }}
                 style={{
                   flex: 1,
-                  backgroundColor: COLORS.primary,
+                  backgroundColor: '#2A9D8F',
                   borderRadius: 12,
                   paddingVertical: 16,
                   alignItems: 'center',
@@ -591,6 +711,17 @@ const ImageAnalysisScreen: React.FC<ImageAnalysisScreenProps> = ({ imageUri, ana
           </Pressable>
         </>
       )}
+
+      {/* Ingredients Modal */}
+      <IngredientsModal
+        visible={showIngredientsModal}
+        onClose={() => setShowIngredientsModal(false)}
+        itemsIdentified={itemsIdentified}
+        imageUri={imageUri}
+        dishName={dishName}
+        analysisResult={analysisResult}
+        onIngredientsUpdate={onIngredientsUpdate || (() => {})}
+      />
       {/* Score Info Modal */}
       {showScoreInfo && (
         <>
@@ -712,15 +843,124 @@ const ImageAnalysisScreen: React.FC<ImageAnalysisScreenProps> = ({ imageUri, ana
             <View style={{ flexDirection: 'row' }}>
               {/* Left: Meal Info */}
               <View style={{ flex: 1, paddingRight: 8 }}>
-                <Text style={{
-                  fontSize: 22,
-                  fontWeight: 'bold',
-                  color: COLORS.text,
-                  marginBottom: 6,
-                  textShadowColor: COLORS.text,
-                  textShadowOffset: { width: 0, height: 0 },
-                  textShadowRadius: 1,
-                }}>{dishName}</Text>
+                <View style={{ flexDirection: 'row', alignItems: 'center', marginBottom: 6 }}>
+                  {isEditingDishName ? (
+                    <View style={{ flex: 1 }}>
+                      <TextInput
+                        value={editedDishName}
+                        onChangeText={handleDishNameChange}
+                        style={{
+                          fontSize: 22,
+                          fontWeight: 'bold',
+                          color: dishNameError ? COLORS.danger : COLORS.text,
+                          flex: 1,
+                          backgroundColor: 'transparent',
+                          padding: 0,
+                          margin: 0,
+                          borderWidth: 0,
+                        }}
+                        autoFocus={true}
+                        placeholder="Enter dish name..."
+                        placeholderTextColor={COLORS.textSecondary}
+                        onBlur={() => {
+                          if (!dishNameError) {
+                            setIsEditingDishName(false);
+                            if (onEdit) {
+                              onEdit(editedDishName);
+                            }
+                          }
+                        }}
+                        onSubmitEditing={() => {
+                          if (!dishNameError) {
+                            setIsEditingDishName(false);
+                            if (onEdit) {
+                              onEdit(editedDishName);
+                            }
+                          }
+                        }}
+                      />
+                      {dishNameError && (
+                        <Text style={{
+                          fontSize: 12,
+                          color: COLORS.danger,
+                          marginTop: 4,
+                          fontStyle: 'italic',
+                        }}>
+                          {dishNameError}
+                        </Text>
+                      )}
+                      {showLimitMessage && (
+                        <Text style={{
+                          fontSize: 12,
+                          color: COLORS.danger,
+                          marginTop: 4,
+                          fontStyle: 'italic',
+                        }}>
+                          Max limit reached
+                        </Text>
+                      )}
+                    </View>
+                  ) : (
+                    <Text style={{
+                      fontSize: 22,
+                      fontWeight: 'bold',
+                      color: COLORS.text,
+                      flex: 1,
+                    }}>{editedDishName}</Text>
+                  )}
+                  {onEdit && !isEditingDishName && (
+                    <TouchableOpacity 
+                      onPress={() => {
+                        setIsEditingDishName(true);
+                        setEditedDishName(dishName);
+                        setDishNameError(null); // Clear any existing errors
+                      }}
+                      style={{
+                        padding: 6,
+                        marginLeft: 8,
+                      }}
+                      activeOpacity={0.7}
+                    >
+                      <Ionicons name="create-outline" size={18} color={COLORS.primary} />
+                    </TouchableOpacity>
+                  )}
+                  {isEditingDishName && (
+                    <View style={{ flexDirection: 'row', marginLeft: 8 }}>
+                      <TouchableOpacity 
+                        onPress={() => {
+                          if (!dishNameError) {
+                            setIsEditingDishName(false);
+                            if (onEdit) {
+                              onEdit(editedDishName);
+                            }
+                          }
+                        }}
+                        style={{
+                          padding: 6,
+                          marginRight: 4,
+                          opacity: dishNameError ? 0.5 : 1,
+                        }}
+                        activeOpacity={0.7}
+                        disabled={!!dishNameError}
+                      >
+                        <Ionicons name="checkmark" size={18} color={dishNameError ? COLORS.textSecondary : COLORS.healthy} />
+                      </TouchableOpacity>
+                      <TouchableOpacity 
+                        onPress={() => {
+                          setIsEditingDishName(false);
+                          setEditedDishName(dishName); // Reset to original
+                          setDishNameError(null); // Clear error
+                        }}
+                        style={{
+                          padding: 6,
+                        }}
+                        activeOpacity={0.7}
+                      >
+                        <Ionicons name="close" size={18} color={COLORS.danger} />
+                      </TouchableOpacity>
+                    </View>
+                  )}
+                </View>
                 <HealthCategoryBadge
                   category={category}
                   expanded={categoryExpanded}
@@ -919,7 +1159,27 @@ const ImageAnalysisScreen: React.FC<ImageAnalysisScreenProps> = ({ imageUri, ana
                   textShadowRadius: 1,
                 }}>Items Identified</Text>
                 <View style={{ backgroundColor: '#fafbfc', borderRadius: 20, padding: 16, marginBottom: 18 }}>
-                  <Markdown style={{ body: { fontSize: 16 } }}>{itemsIdentified}</Markdown>
+                  <TouchableOpacity onPress={openIngredientsModal} activeOpacity={0.7}>
+                    <Markdown style={{ body: { fontSize: 16 } }}>{itemsIdentified}</Markdown>
+                    <View style={{ 
+                      flexDirection: 'row', 
+                      alignItems: 'center', 
+                      marginTop: 8,
+                      paddingTop: 8,
+                      borderTopWidth: 1,
+                      borderTopColor: '#eee'
+                    }}>
+                      <Ionicons name="list-outline" size={16} color={COLORS.primary} />
+                      <Text style={{ 
+                        color: COLORS.primary, 
+                        fontSize: 14, 
+                        marginLeft: 4,
+                        fontStyle: 'italic'
+                      }}>
+                        Tap to customize ingredients
+                      </Text>
+                    </View>
+                  </TouchableOpacity>
                 </View>
                 {/* Nutritional Profile */}
                 <Text style={{

@@ -125,13 +125,23 @@ const HomeMealHistoryCard: React.FC<HomeMealHistoryCardProps> = ({ meal, onPress
 
     // Navigate to appropriate detail screen based on meal type
     if (meal.type === 'comparison' || meal.type === 'beforeafter') {
+      // Debug: Log the meal data for comparison
+      console.log('🔍 Home Comparison meal data:', {
+        type: meal.type,
+        analysis: meal.analysis,
+        images: meal.images,
+        imagesLength: meal.images?.length,
+        medication_alert: meal.medication_alert
+      });
+      
       // Navigate to comparison result screen
       navigation.navigate('ComparisonResult', {
         result: {
           analysis: meal.analysis?.analysis || meal.analysis,
           medicationAlert: meal.analysis?.medicationAlert || meal.analysis?.medication_alert || meal.medication_alert,
           success: true,
-        }
+        },
+        images: meal.images
       });
     } else if (meal.images && meal.images.length > 1) {
       // For multi-image meals, navigate to MultiItemAnalysisScreen
@@ -260,6 +270,10 @@ const styles = StyleSheet.create({
     paddingVertical: 10, 
     paddingHorizontal: 12,
     marginBottom: 8,
+    backgroundColor: '#FFFEFD',
+    borderColor: "#F2F2F2",
+    borderWidth: 1,
+    borderRadius: 16,
   },
   mealRow: { 
     flexDirection: 'row', 

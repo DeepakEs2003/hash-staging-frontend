@@ -210,7 +210,7 @@ const styles = StyleSheet.create({
     gap: 16,
   },
   optionCard: {
-    backgroundColor: '#F5F5DC',
+    backgroundColor: '#F0F0F0', // Changed from beige
     borderRadius: 12,
     padding: 20,
     shadowColor: '#000',
@@ -223,9 +223,9 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   selectedCard: {
-    backgroundColor: '#F5F5DC',
+    backgroundColor: '#F0F0F0', // Changed from beige
     borderWidth: 2,
-    borderColor: '#524500',
+    borderColor: '#2A9D8F', // Changed from brown
   },
   optionContent: {
     flexDirection: 'row',
@@ -238,7 +238,7 @@ const styles = StyleSheet.create({
     width: 20,
     height: 20,
     borderRadius: 10,
-    backgroundColor: '#524500',
+    backgroundColor: '#2A9D8F', // Changed from brown
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -246,15 +246,15 @@ const styles = StyleSheet.create({
     width: 8,
     height: 8,
     borderRadius: 4,
-    backgroundColor: '#F5F5DC',
+    backgroundColor: '#F0F0F0', // Changed from beige
   },
   radioUnselected: {
     width: 20,
     height: 20,
     borderRadius: 10,
     borderWidth: 2,
-    borderColor: '#524500',
-    backgroundColor: '#F5F5DC',
+    borderColor: '#2A9D8F', // Changed from brown
+    backgroundColor: '#F0F0F0', // Changed from beige
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -262,7 +262,7 @@ const styles = StyleSheet.create({
     width: 4,
     height: 4,
     borderRadius: 2,
-    backgroundColor: '#524500',
+    backgroundColor: '#2A9D8F', // Changed from brown
   },
   optionText: {
     flex: 1,
@@ -270,14 +270,14 @@ const styles = StyleSheet.create({
   optionTitle: {
     fontSize: 16,
     fontWeight: '600',
-    color: '#524500',
+    color: '#002B20', // Changed from brown
     marginBottom: 2,
   },
   optionDescription: {
     fontSize: 14,
-    color: '#7D7562',
+    color: '#002B20', // Changed from brown
   },
   selectedText: {
-    color: '#524500',
+    color: '#002B20', // Changed from brown
   },
 }); 

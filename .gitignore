@@ -38,7 +38,22 @@ yarn-error.*
 android/
 
 # iOS
-ios/
+ios/build/
+ios/Pods/
+ios/Podfile.lock
+ios/**/*.xcarchive
+ios/**/*.xcuserdata
+ios/**/*.xcworkspace/xcuserdata
+ios/**/*.xcworkspace/xcshareddata/IDEWorkspaceChecks.plist
+ios/HashHealth.xcodeproj/xcuserdata
+ios/HashHealth.xcodeproj/project.xcworkspace/xcuserdata
+
+# Keep important iOS files
+!ios/Podfile
+!ios/HashHealth/
+!ios/HashHealth.xcodeproj/
+!ios/HashHealth.xcworkspace/
+!ios/.xcode.env*
 
 
 

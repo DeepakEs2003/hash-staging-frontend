@@ -23,7 +23,7 @@ const CustomTabIcon = ({ route, focused, color, size }: any) => {
             <Ionicons 
               name={focused ? 'home' : 'home-outline'} 
               size={focused ? size + 2 : size} 
-              color={focused ? '#FF5A1F' : color} 
+              color={focused ? '#2A9D8F' : color} 
             />
           </View>
         );
@@ -33,7 +33,7 @@ const CustomTabIcon = ({ route, focused, color, size }: any) => {
             <MaterialCommunityIcons 
               name={focused ? 'clock-time-four' : 'clock-time-four-outline'} 
               size={focused ? size + 2 : size} 
-              color={focused ? '#FF5A1F' : color} 
+              color={focused ? '#2A9D8F' : color} 
             />
           </View>
         );
@@ -43,7 +43,7 @@ const CustomTabIcon = ({ route, focused, color, size }: any) => {
             <Ionicons 
               name={focused ? 'settings' : 'settings-outline'} 
               size={focused ? size + 2 : size} 
-              color={focused ? '#FF5A1F' : color} 
+              color={focused ? '#2A9D8F' : color} 
             />
           </View>
         );
@@ -53,7 +53,7 @@ const CustomTabIcon = ({ route, focused, color, size }: any) => {
             <MaterialCommunityIcons 
               name={focused ? 'pill' : 'pill'} 
               size={focused ? size + 2 : size} 
-              color={focused ? '#FF5A1F' : color} 
+              color={focused ? '#2A9D8F' : color} 
             />
           </View>
         );
@@ -63,7 +63,7 @@ const CustomTabIcon = ({ route, focused, color, size }: any) => {
             <Ionicons 
               name={focused ? 'sparkles' : 'sparkles-outline'} 
               size={focused ? size + 2 : size} 
-              color={focused ? '#FF5A1F' : color} 
+              color={focused ? '#2A9D8F' : color} 
             />
           </View>
         );
@@ -73,7 +73,7 @@ const CustomTabIcon = ({ route, focused, color, size }: any) => {
             <Ionicons 
               name="ellipse-outline" 
               size={focused ? size + 2 : size} 
-              color={focused ? '#FF5A1F' : color} 
+              color={focused ? '#2A9D8F' : color} 
             />
           </View>
         );
@@ -103,8 +103,8 @@ export default function TabsNavigator({ initialTab = 'Home' }: TabsNavigatorProp
           tabBarIcon: ({ color, size, focused }) => (
             <CustomTabIcon route={route} focused={focused} color={color} size={size} />
           ),
-          tabBarActiveTintColor: '#FF5A1F',
-          tabBarInactiveTintColor: '#999999',
+          tabBarActiveTintColor: '#2A9D8F',
+          tabBarInactiveTintColor: '#002B20',
           tabBarLabelStyle: styles.tabLabel,
           headerShown: false,
           tabBarStyle: styles.tabBar,

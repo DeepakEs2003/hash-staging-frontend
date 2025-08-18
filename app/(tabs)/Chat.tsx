@@ -46,27 +46,45 @@ export default function ChatScreen() {
   const [refreshing, setRefreshing] = useState(false);
   const scrollViewRef = useRef<ScrollView>(null);
   const [keyboardVisible, setKeyboardVisible] = useState(false);
+  const [keyboardHeight, setKeyboardHeight] = useState(0);
   const [isScrollAtBottom, setIsScrollAtBottom] = useState(true);
+  const [inputBarHeight, setInputBarHeight] = useState(0);
+  const [currentScrollY, setCurrentScrollY] = useState(0);
+  const [headerHeight, setHeaderHeight] = useState(0);
+  const [hasKeyboardBeenUsed, setHasKeyboardBeenUsed] = useState(false);
 
   useEffect(() => {
-    const keyboardDidShowListener = Keyboard.addListener(
-      'keyboardDidShow',
-      () => {
-        setKeyboardVisible(true);
-      }
-    );
-    const keyboardDidHideListener = Keyboard.addListener(
-      'keyboardDidHide',
-      () => {
-        setKeyboardVisible(false);
-      }
-    );
+    const showEvent = Platform.OS === 'ios' ? 'keyboardWillShow' : 'keyboardDidShow';
+    const hideEvent = Platform.OS === 'ios' ? 'keyboardWillHide' : 'keyboardDidHide';
+
+    const keyboardShowListener = Keyboard.addListener(showEvent, (e) => {
+      setKeyboardVisible(true);
+      setKeyboardHeight(e.endCoordinates?.height ?? 0);
+      setHasKeyboardBeenUsed(true);
+      
+      // Maintain scroll position to keep AI responses visible
+      setTimeout(() => {
+        if (scrollViewRef.current && !isScrollAtBottom) {
+          // Scroll to position that hides the header and shows content properly
+          const targetScrollY = headerHeight + 35; // Scroll to just below header with small padding
+          scrollViewRef.current.scrollTo({ 
+            y: targetScrollY,
+            animated: true 
+          });
+        }
+      }, 200); // Increased delay for better timing
+    });
+    
+    const keyboardHideListener = Keyboard.addListener(hideEvent, () => {
+      setKeyboardVisible(false);
+      setKeyboardHeight(0);
+    });
 
     return () => {
-      keyboardDidShowListener.remove();
-      keyboardDidHideListener.remove();
+      keyboardShowListener.remove();
+      keyboardHideListener.remove();
     };
-  }, []);
+  }, [isScrollAtBottom, currentScrollY]);
 
   const fetchUserMedications = async (): Promise<Medication[]> => {
     if (!user?.primaryEmailAddress?.emailAddress) {
@@ -270,12 +288,20 @@ export default function ChatScreen() {
       <KeyboardAvoidingView 
         style={styles.container}
         behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
-        keyboardVerticalOffset={Platform.OS === 'ios' ? 90 : 0}
+        keyboardVerticalOffset={Platform.OS === 'ios' ? 20 : 80}
       >
         {/* Header */}
-        <View style={styles.header}>
-          <Text style={styles.headerTitle}>Health Assistant</Text>
-          <Text style={styles.headerSubtitle}>AI-powered health support</Text>
+        <View 
+          style={styles.header}
+          onLayout={(event) => {
+            const { height } = event.nativeEvent.layout;
+            setHeaderHeight(height);
+          }}
+        >
+          <View style={styles.headerContent}>
+            <Text style={styles.headerTitle}>Health Assistant</Text>
+            <View style={styles.titleUnderline} />
+          </View>
         </View>
 
         {/* Messages */}
@@ -283,8 +309,9 @@ export default function ChatScreen() {
           ref={scrollViewRef}
           style={styles.messagesContainer}
           showsVerticalScrollIndicator={false}
-          contentContainerStyle={styles.messagesContent}
+          contentContainerStyle={[styles.messagesContent, { paddingBottom: (keyboardVisible ? keyboardHeight * 0.3 : 0) + inputBarHeight + 20 }]}
           onContentSizeChange={() => {
+            // Only auto-scroll if user was already at bottom
             if (isScrollAtBottom) {
               scrollViewRef.current?.scrollToEnd({ animated: true });
             }
@@ -292,17 +319,22 @@ export default function ChatScreen() {
           onScroll={(event) => {
             const { layoutMeasurement, contentOffset, contentSize } = event.nativeEvent;
             const distanceFromBottom = contentSize.height - (contentOffset.y + layoutMeasurement.height);
-            setIsScrollAtBottom(distanceFromBottom < 20);
+            setIsScrollAtBottom(distanceFromBottom < 50); // Increased threshold for better UX
+            setCurrentScrollY(contentOffset.y); // Track current scroll position
           }}
           scrollEventThrottle={16}
           refreshControl={
             <RefreshControl
               refreshing={refreshing}
               onRefresh={onRefresh}
-              colors={['#FF5A1F']}
-              tintColor="#FF5A1F"
+              colors={['#2A9D8F']}
+              tintColor="#2A9D8F"
             />
           }
+          maintainVisibleContentPosition={{
+            minIndexForVisible: Math.max(0, messages.length - 3), // Keep last 3 messages visible
+            autoscrollToTopThreshold: 100,
+          }}
         >
           {messages.map((message) => (
             <View
@@ -370,7 +402,14 @@ export default function ChatScreen() {
         </ScrollView>
 
         {/* Input */}
-        <View style={[styles.inputContainer, { paddingBottom: keyboardVisible ? 60 : (Platform.OS === 'ios' ? 100 : 75) }]}>
+        <View style={[
+          styles.inputContainer, 
+          { 
+            paddingBottom: keyboardVisible 
+              ? (Platform.OS === 'ios' ? 0 : 0) 
+              : (Platform.OS === 'ios' ? 30 : (hasKeyboardBeenUsed ? 10 : 90)) 
+          }
+        ]}>
           <View style={styles.inputWrapper}>
             <TextInput
               style={styles.textInput}
@@ -390,12 +429,12 @@ export default function ChatScreen() {
               disabled={!inputText.trim() || isLoading}
             >
               {isLoading ? (
-                <ActivityIndicator size="small" color="#FF5A1F" />
+                <ActivityIndicator size="small" color="#2A9D8F" />
               ) : (
                 <Ionicons
                   name="send"
                   size={20}
-                  color={inputText.trim() ? '#FF5A1F' : '#CCCCCC'}
+                  color={inputText.trim() ? '#2A9D8F' : '#CCCCCC'}
                 />
               )}
             </TouchableOpacity>
@@ -409,33 +448,47 @@ export default function ChatScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#FCF7F2',
+    backgroundColor: '#FFFFFF',
   },
   header: {
-    backgroundColor: '#FF5A1F',
-    paddingHorizontal: 20,
-    paddingVertical: 15,
+    backgroundColor: '#FFFFFF',
+    paddingTop: 10,
+    paddingBottom: 12,
     borderBottomWidth: 1,
-    borderBottomColor: '#E5E5E5',
-   
+    borderBottomColor: '#F0F0F0',
+    ...Platform.select({
+      ios: {
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: 0.1,
+        shadowRadius: 2,
+      },
+      android: {
+        elevation: 0,
+      },
+    }),
+  },
+  headerContent: {
+    flexDirection: 'column',
+    alignItems: 'flex-start',
+    paddingHorizontal: 20,
   },
   headerTitle: {
-    fontSize: 20,
-    fontWeight: 'bold',
-    color: '#FFFFFF',
-    textAlign: 'center',
+    fontSize: 28,
+    fontWeight: '700',
+    color: '#2A9D8F',
+    letterSpacing: -0.5,
+    marginBottom: 6,
   },
-  headerSubtitle: {
-    fontSize: 14,
-    color: '#FFFFFF',
-    textAlign: 'center',
-    marginTop: 2,
-    opacity: 0.9,
+  titleUnderline: {
+    width: 40,
+    height: 3,
+    backgroundColor: '#2A9D8F',
+    borderRadius: 2,
   },
   messagesContainer: {
     flex: 1,
     paddingHorizontal: 16,
-    paddingBottom: 16, // Add some bottom padding to messages
   },
   messagesContent: {
     paddingVertical: 16,
@@ -491,17 +544,17 @@ const styles = StyleSheet.create({
     backgroundColor: '#FFFFFF',
     paddingHorizontal: 16,
     paddingVertical: 12,
-    paddingBottom: Platform.OS === 'ios' ? 100 : 75, // More padding for Android when keyboard is closed
     borderTopWidth: 1,
     borderTopColor: '#E5E5E5',
+    marginBottom: Platform.OS === 'ios' ? 80 : 0, // Reduced Android bottom margin
   },
   inputWrapper: {
     flexDirection: 'row',
-    alignItems: 'flex-end',
+    alignItems: Platform.OS === 'ios' ? 'center' : 'flex-end',
     backgroundColor: '#F8F9FA',
     borderRadius: 25,
     paddingHorizontal: 16,
-    paddingVertical: 8,
+    paddingVertical: Platform.OS === 'ios' ? 6 : 8,
     borderWidth: 1,
     borderColor: '#E5E5E5',
   },
@@ -510,7 +563,7 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: '#524500',
     maxHeight: 100,
-    paddingVertical: 8,
+    paddingVertical: Platform.OS === 'ios' ? 12 : 8,
   },
   sendButton: {
     width: 36,

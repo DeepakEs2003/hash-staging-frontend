@@ -51,7 +51,7 @@ const NutritionCard: React.FC<NutritionCardProps> = ({ nutrition }) => {
             <Text style={styles.nutritionLabel}>Calories Intake</Text>
             {/* Meals Logged - icon left, number and caption right */}
             <View style={{ flexDirection: 'row', alignItems: 'center', marginVertical: 8 }}>
-              <MaterialIcons name="restaurant" size={24} color="#FF5A1F" style={{ marginRight: 10 }} />
+              <MaterialIcons name="restaurant" size={24} color="#2A9D8F" style={{ marginRight: 10 }} />
               <View>
                 <Text style={{ fontSize: 28, fontWeight: 'bold', color: '#524500', marginTop: 2 }}>
                   {nutrition.mealsLogged ?? 3}
@@ -63,7 +63,7 @@ const NutritionCard: React.FC<NutritionCardProps> = ({ nutrition }) => {
             </View>
             {/* Streak */}
             <View style={styles.caloriesInfoRow}>
-              <MaterialIcons name="whatshot" size={20} color="#FF5A1F" style={styles.caloriesIcon} />
+              <MaterialIcons name="whatshot" size={20} color="#2A9D8F" style={styles.caloriesIcon} />
               <View>
                 <Text style={styles.caloriesInfoLabel}>Streak</Text>
                 <Text style={styles.caloriesInfoValue}>{`${streak} ${streak === 1 ? 'day' : 'days'}`}</Text>
@@ -87,7 +87,7 @@ const NutritionCard: React.FC<NutritionCardProps> = ({ nutrition }) => {
                 cx={70}
                 cy={70}
                 r={60}
-                stroke="#FF5A1F"
+                stroke="#2A9D8F"
                 strokeWidth={strokeWidth}
                 fill="transparent"
                 strokeDasharray={2 * Math.PI * 60}
@@ -131,7 +131,7 @@ const NutritionCard: React.FC<NutritionCardProps> = ({ nutrition }) => {
                   cx={40}
                   cy={40}
                   r={30}
-                  stroke="#FF5A1F"
+                  stroke="#2A9D8F"
                   strokeWidth={6}
                   fill="transparent"
                   strokeDasharray={2 * Math.PI * 30}
@@ -141,7 +141,7 @@ const NutritionCard: React.FC<NutritionCardProps> = ({ nutrition }) => {
                 />
               </Svg>
               <View style={styles.macroIconContainer}>
-                <MaterialIcons name="egg" size={20} color="#FF5A1F" />
+                <MaterialIcons name="egg" size={20} color="#2A9D8F" />
               </View>
             </View>
             <Text style={styles.macroCardLabel}>Protein</Text>
@@ -170,7 +170,7 @@ const NutritionCard: React.FC<NutritionCardProps> = ({ nutrition }) => {
                   cx={40}
                   cy={40}
                   r={30}
-                  stroke="#FF5A1F"
+                  stroke="#2A9D8F"
                   strokeWidth={6}
                   fill="transparent"
                   strokeDasharray={2 * Math.PI * 30}
@@ -180,7 +180,7 @@ const NutritionCard: React.FC<NutritionCardProps> = ({ nutrition }) => {
                 />
               </Svg>
               <View style={styles.macroIconContainer}>
-                <MaterialIcons name="eco" size={20} color="#FF5A1F" />
+                <MaterialIcons name="eco" size={20} color="#2A9D8F" />
               </View>
             </View>
             <Text style={styles.macroCardLabel}>Carbs</Text>
@@ -209,7 +209,7 @@ const NutritionCard: React.FC<NutritionCardProps> = ({ nutrition }) => {
                   cx={40}
                   cy={40}
                   r={30}
-                  stroke="#FF5A1F"
+                  stroke="#2A9D8F"
                   strokeWidth={6}
                   fill="transparent"
                   strokeDasharray={2 * Math.PI * 30}
@@ -219,7 +219,7 @@ const NutritionCard: React.FC<NutritionCardProps> = ({ nutrition }) => {
                 />
               </Svg>
               <View style={styles.macroIconContainer}>
-                <MaterialIcons name="water-drop" size={20} color="#FF5A1F" />
+                <MaterialIcons name="water-drop" size={20} color="#2A9D8F" />
               </View>
             </View>
             <Text style={styles.macroCardLabel}>Fats</Text>
@@ -248,7 +248,7 @@ const NutritionCard: React.FC<NutritionCardProps> = ({ nutrition }) => {
                   cx={40}
                   cy={40}
                   r={30}
-                  stroke="#FF5A1F"
+                  stroke="#2A9D8F"
                   strokeWidth={6}
                   fill="transparent"
                   strokeDasharray={2 * Math.PI * 30}
@@ -258,7 +258,7 @@ const NutritionCard: React.FC<NutritionCardProps> = ({ nutrition }) => {
                 />
               </Svg>
               <View style={styles.macroIconContainer}>
-                <MaterialIcons name="grass" size={20} color="#FF5A1F" />
+                <MaterialIcons name="grass" size={20} color="#2A9D8F" />
               </View>
             </View>
             <Text style={styles.macroCardLabel}>Fiber</Text>
@@ -287,7 +287,7 @@ const NutritionCard: React.FC<NutritionCardProps> = ({ nutrition }) => {
                   cx={40}
                   cy={40}
                   r={30}
-                  stroke="#FF5A1F"
+                  stroke="#2A9D8F"
                   strokeWidth={6}
                   fill="transparent"
                   strokeDasharray={2 * Math.PI * 30}
@@ -297,7 +297,7 @@ const NutritionCard: React.FC<NutritionCardProps> = ({ nutrition }) => {
                 />
               </Svg>
               <View style={styles.macroIconContainer}>
-                <MaterialIcons name="icecream" size={20} color="#FF5A1F" />
+                <MaterialIcons name="icecream" size={20} color="#2A9D8F" />
               </View>
             </View>
             <Text style={styles.macroCardLabel}>Sugar</Text>
@@ -318,9 +318,14 @@ const styles = StyleSheet.create({
     flexDirection: 'column',
     marginHorizontal: 16,
     marginBottom: 12,
+    backgroundColor: '#FFFEFD',
+    
   },
   caloriesCard: {
     marginBottom: 8,
+    borderColor: "#F2F2F2",
+    borderWidth: 1,
+    borderRadius: 16,
   },
   macrosCard: {
     marginTop: 8,
@@ -369,11 +374,11 @@ const styles = StyleSheet.create({
   calorieValue: { 
     fontSize: 24, 
     fontWeight: '700', 
-    color: '#FE3301' 
+    color: '#002B20' 
   },
   calorieUnit: { 
     fontSize: 14, 
-    color: '#FE3301', 
+    color: '#002B20', 
     fontWeight: '500' 
   },
   macrosRow: { 
@@ -417,7 +422,9 @@ const styles = StyleSheet.create({
   macroCard: {
     width: 130, // Fixed width for better horizontal scroll appearance
     alignItems: 'center',
-    backgroundColor: '#fff', // White background for each card
+    backgroundColor: '#FFFEFD', // White background for each card
+    borderColor: "#F2F2F2",
+    borderWidth: 1,
     borderRadius: 12,
     marginHorizontal: 4,
     paddingVertical: 16,

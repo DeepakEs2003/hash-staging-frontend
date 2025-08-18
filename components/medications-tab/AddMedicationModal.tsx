@@ -14,6 +14,8 @@ import {
     ActivityIndicator,
     FlatList,
     Pressable,
+    KeyboardAvoidingView,
+    Platform,
 } from 'react-native';
 
 interface AddMedicationModalProps {
@@ -335,7 +337,11 @@ const AddMedicationModal: React.FC<AddMedicationModalProps> = ({
       presentationStyle="pageSheet"
       onRequestClose={handleClose}
     >
-      <View style={styles.container}>
+      <KeyboardAvoidingView 
+        style={styles.container}
+        behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
+        keyboardVerticalOffset={Platform.OS === 'ios' ? 55 : 0}
+      >
         <View style={styles.header}>
           <Text style={styles.headerTitle}>
             {medication ? 'Edit Medication' : 'Add Medication'}
@@ -345,7 +351,12 @@ const AddMedicationModal: React.FC<AddMedicationModalProps> = ({
           </TouchableOpacity>
         </View>
 
-        <ScrollView style={styles.content} showsVerticalScrollIndicator={false}>
+        <ScrollView 
+          style={styles.content} 
+          showsVerticalScrollIndicator={false}
+          keyboardShouldPersistTaps="handled"
+          contentContainerStyle={{ flexGrow: 1 }}
+        >
           {/* Medication Name */}
           <View style={styles.inputGroup}>
             <Text style={styles.label}>
@@ -364,7 +375,7 @@ const AddMedicationModal: React.FC<AddMedicationModalProps> = ({
                 onBlur={handleInputBlur}
               />
               {loadingSuggestions && (
-                <ActivityIndicator size="small" color="#999" />
+                <ActivityIndicator size="small" color="#2A9D8F" />
               )}
             </View>
             {errors.medicationName ? (
@@ -496,13 +507,13 @@ const AddMedicationModal: React.FC<AddMedicationModalProps> = ({
         <View style={styles.footer}>
           <TouchableOpacity style={styles.saveButtonContainer} onPress={handleSave} disabled={isSaving}>
             <LinearGradient
-              colors={['#FF6B35', '#FF5A1F']}
+              colors={['#2A9D8F', '#1E8A7A']}
               start={{ x: 0, y: 0 }}
               end={{ x: 1, y: 0 }}
               style={styles.saveButton}
             >
               {isSaving ? (
-                <ActivityIndicator size="small" color="#fff" style={{ marginRight: 8 }} />
+                <ActivityIndicator size="small" color="#2A9D8F" style={{ marginRight: 8 }} />
               ) : (
                 <Ionicons name="checkmark-circle" size={24} color="#fff" style={styles.saveIcon} />
               )}
@@ -512,7 +523,7 @@ const AddMedicationModal: React.FC<AddMedicationModalProps> = ({
             </LinearGradient>
           </TouchableOpacity>
         </View>
-      </View>
+      </KeyboardAvoidingView>
     </Modal>
   );
 };
@@ -534,7 +545,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 20,
-    paddingVertical: 16,
+    paddingVertical: 6,
     borderBottomWidth: 1,
     borderBottomColor: '#F0F0F0',
     backgroundColor: '#fff',
@@ -609,8 +620,8 @@ const styles = StyleSheet.create({
     backgroundColor: '#fff',
   },
   timeChipSelected: {
-    backgroundColor: '#FF5A1F',
-    borderColor: '#FF5A1F',
+    backgroundColor: '#2A9D8F',
+    borderColor: '#2A9D8F',
   },
   timeChipText: {
     fontSize: 14,
@@ -629,7 +640,7 @@ const styles = StyleSheet.create({
   },
   saveButtonContainer: {
     borderRadius: 12,
-    shadowColor: '#FF5A1F',
+    shadowColor: '#2A9D8F',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.3,
     shadowRadius: 8,

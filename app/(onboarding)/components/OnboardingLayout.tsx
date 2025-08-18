@@ -58,13 +58,13 @@ export default function OnboardingLayout({
     <SafeAreaView style={styles.container}>
       <View style={styles.mainContainer}>
         {/* Fixed Navigation Bar */}
-        <View style={[styles.navigationBar, { paddingTop: insets.top }]}>
+        <View style={[styles.navigationBar, { paddingTop: insets.top - 40 }]}>
           {showBackButton && (
             <TouchableOpacity 
               style={styles.backButton}
               onPress={handleBack}
             >
-              <Ionicons name="arrow-back" size={24} color="#8B4513" />
+              <Ionicons name="arrow-back" size={24} color="#2A9D8F" />
             </TouchableOpacity>
           )}
           <View style={styles.progressIndicator}>
@@ -93,7 +93,7 @@ export default function OnboardingLayout({
         </View>
 
         {/* Fixed Bottom Button */}
-        <View style={[styles.bottomSection, { paddingBottom: insets.bottom + 20 }]}>
+        <View style={[styles.bottomSection, { paddingBottom: insets.bottom -10}]}>
           <TouchableOpacity 
             style={[
               styles.nextButton, 
@@ -105,7 +105,7 @@ export default function OnboardingLayout({
             {loading ? (
               <ActivityIndicator size="small" color="#FFF" />
             ) : (
-              <Text style={styles.nextButtonText}>{buttonText}</Text>
+              <Text style={isButtonActive ? styles.nextButtonText : styles.nextButtonTextInactive}>{buttonText}</Text>
             )}
           </TouchableOpacity>
         </View>
@@ -117,7 +117,7 @@ export default function OnboardingLayout({
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F9F6EF', // Light off-white background
+    backgroundColor: '#FFFFFF', // Changed from beige to white
   },
   mainContainer: {
     flex: 1,
@@ -131,7 +131,7 @@ const styles = StyleSheet.create({
   },
   backButton: {
     padding: 8,
-    backgroundColor: '#F5F5DC',
+    backgroundColor: '#F0F0F0', // Changed from beige to light gray
     borderRadius: 20,
     width: 40,
     height: 40,
@@ -144,29 +144,29 @@ const styles = StyleSheet.create({
   },
   progressTrack: {
     height: 5,
-    backgroundColor: '#E0E0E0', // Light gray background
+    backgroundColor: '#F0F0F0', // Changed to light gray
     borderRadius: 10,
   },
   progressLine: {
     height: 5,
-    backgroundColor: '#FF5A1F',
+    backgroundColor: '#2A9D8F', // Changed from orange to teal
     borderRadius: 10,
   },
   titleSection: {
     paddingHorizontal: 24,
-    marginTop: 40,
+    marginTop: 20,
     marginBottom: 20,
   },
   title: {
     fontSize: 28,
     fontWeight: 'bold',
-    color: '#524500', // Dark brown color
+    color: '#002B20', // Changed from brown to dark green
     textAlign: 'left',
     marginBottom: 8,
   },
   subtitle: {
     fontSize: 16,
-    color: '#7D7562', // Light gray color
+    color: '#2A9D8F', // Changed from brown to teal
     textAlign: 'left',
     lineHeight: 22,
   },
@@ -199,14 +199,19 @@ const styles = StyleSheet.create({
     elevation: 3,
   },
   nextButtonActive: {
-    backgroundColor: '#FF5A1F', // Vibrant orange
+    backgroundColor: '#2A9D8F', // Changed from orange to teal
   },
   nextButtonInactive: {
-    backgroundColor: '#CCCCCC', // Gray when inactive
+    backgroundColor: '#F0F0F0', // Changed to light gray
   },
   nextButtonText: {
     fontSize: 18,
     fontWeight: '600',
     color: '#FFFFFF',
+  },
+  nextButtonTextInactive: {
+    fontSize: 18,
+    fontWeight: '600',
+    color: '#002B20',
   },
 }); 

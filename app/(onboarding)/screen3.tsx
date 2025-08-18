@@ -348,18 +348,18 @@ const styles = StyleSheet.create({
   },
   // Year picker styles
   yearButton: {
-    backgroundColor: 'rgba(82, 69, 0, 0.1)',
+    backgroundColor: 'rgba(42, 157, 143, 0.1)', // Changed to teal with transparency
     paddingHorizontal: 20,
     paddingVertical: 12,
     borderRadius: 25,
     marginBottom: 20,
     borderWidth: 1,
-    borderColor: '#524500',
+    borderColor: '#2A9D8F', // Changed to teal
   },
   yearButtonText: {
     fontSize: 16,
     fontWeight: '600',
-    color: '#524500',
+    color: '#002B20', // Changed to dark green
   },
   modalOverlay: {
     flex: 1,
@@ -377,7 +377,7 @@ const styles = StyleSheet.create({
   modalTitle: {
     fontSize: 18,
     fontWeight: 'bold',
-    color: '#524500',
+    color: '#002B20', // Changed to dark green
     textAlign: 'center',
     marginBottom: 20,
   },
@@ -388,24 +388,24 @@ const styles = StyleSheet.create({
     paddingVertical: 12,
     paddingHorizontal: 20,
     borderBottomWidth: 1,
-    borderBottomColor: '#E5E5E5',
+    borderBottomColor: '#F0F0F0', // Changed to light gray
   },
   selectedYearOption: {
-    backgroundColor: 'rgba(82, 69, 0, 0.1)',
+    backgroundColor: 'rgba(42, 157, 143, 0.1)', // Changed to teal with transparency
   },
   yearOptionText: {
     fontSize: 16,
-    color: '#524500',
+    color: '#002B20', // Changed to dark green
     textAlign: 'center',
   },
   selectedYearOptionText: {
     fontWeight: 'bold',
-    color: '#524500',
+    color: '#002B20', // Changed to dark green
   },
   cancelButton: {
     marginTop: 20,
     paddingVertical: 12,
-    backgroundColor: '#FF5A1F',
+    backgroundColor: '#2A9D8F', // Changed from orange to teal
     borderRadius: 25,
   },
   cancelButtonText: {

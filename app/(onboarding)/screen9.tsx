@@ -192,7 +192,7 @@ const styles = StyleSheet.create({
     width: 120,
     height: 120,
     borderRadius: 60,
-    backgroundColor: '#FF5A1F',
+    backgroundColor: '#2A9D8F', // Changed from orange to teal
     borderWidth: 3,
     borderColor: '#FFFFFF',
     justifyContent: 'center',
@@ -215,13 +215,13 @@ const styles = StyleSheet.create({
   title: {
     fontSize: 28,
     fontWeight: 'bold',
-    color: '#524500',
+    color: '#002B20', // Changed from brown to dark green
     textAlign: 'center',
     marginBottom: 16,
   },
   subtitle: {
     fontSize: 16,
-    color: '#7D7562',
+    color: '#002B20', // Changed from brown to dark green
     textAlign: 'center',
     lineHeight: 24,
   },

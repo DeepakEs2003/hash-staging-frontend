@@ -1,36 +1,36 @@
-import { useAuth, useUser } from '@clerk/clerk-expo';
-import { Ionicons, MaterialIcons, FontAwesome5 } from '@expo/vector-icons';
-import { router } from 'expo-router';
-import React, { useEffect, useState, useMemo, useCallback } from 'react';
+import ConfirmationDialog from '@/components/ConfirmationDialog';
 import {
+  addFamilyMember,
+  fetchFamilyMembers,
+  removeFamilyMember,
+  saveScreen1Data,
+  saveScreen2Data,
+  saveScreen3Data,
+  saveScreen4Data,
+  saveScreen6Data
+} from '@/services/onboardingService';
+import { useUser } from '@clerk/clerk-expo';
+import { FontAwesome5, Ionicons } from '@expo/vector-icons';
+import { useFocusEffect } from '@react-navigation/native';
+import * as ImagePicker from 'expo-image-picker';
+import { router } from 'expo-router';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  ActivityIndicator,
+  Alert,
+  Image,
+  Modal,
+  Platform,
+  RefreshControl,
+  ScrollView,
   StyleSheet,
   Text,
   TextInput,
   TouchableOpacity,
-  View,
-  ScrollView,
-  Alert,
-  ActivityIndicator,
-  Platform,
-  Image,
-  Modal,
-  RefreshControl
+  View
 } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import * as ImagePicker from 'expo-image-picker';
 import { useOnboardingDataContext } from '../../app/(onboarding)/components/OnboardingDataContext';
-import { useFocusEffect } from '@react-navigation/native';
-import { 
-  saveScreen1Data, 
-  saveScreen2Data, 
-  saveScreen3Data, 
-  saveScreen4Data, 
-  saveScreen6Data,
-  fetchFamilyMembers,
-  addFamilyMember,
-  removeFamilyMember
-} from '@/services/onboardingService';
-import ConfirmationDialog from '@/components/ConfirmationDialog';
 
 interface FamilyMember {
   id: string;
@@ -46,6 +46,7 @@ interface FormData {
   activityLevel: string;
   age: string;
   dateOfBirth: string;
+  phoneNumber: string;
   heightFt: string;
   heightInches: string;
   heightCm: string;
@@ -56,6 +57,15 @@ interface FormData {
   customNote: string;
   heightUseMetric: boolean;
   weightUseMetric: boolean;
+}
+
+// Add validation errors interface
+interface ValidationErrors {
+  heightFt?: string;
+  heightInches?: string;
+  heightCm?: string;
+  weightKg?: string;
+  weightLb?: string;
 }
 
 interface ProfileEditScreenProps {
@@ -77,6 +87,7 @@ export default function ProfileEditScreen({ onClose }: ProfileEditScreenProps) {
     activityLevel: '',
     age: '',
     dateOfBirth: '',
+    phoneNumber: '',
     heightFt: '',
     heightInches: '',
     heightCm: '',
@@ -88,6 +99,9 @@ export default function ProfileEditScreen({ onClose }: ProfileEditScreenProps) {
     heightUseMetric: false,
     weightUseMetric: false,
   });
+
+  // Add validation errors state
+  const [validationErrors, setValidationErrors] = useState<ValidationErrors>({});
   
   const [familyMembers, setFamilyMembers] = useState<FamilyMember[]>([]);
   const [familyNotes, setFamilyNotes] = useState('');
@@ -103,7 +117,13 @@ export default function ProfileEditScreen({ onClose }: ProfileEditScreenProps) {
   const [showNutritionModal, setShowNutritionModal] = useState(false);
   const [showRelationshipModal, setShowRelationshipModal] = useState(false);
   const [showSaveModal, setShowSaveModal] = useState(false);
+  const [showValidationModal, setShowValidationModal] = useState(false);
   
+  // Image picker dialog states
+  const [showPermissionDialog, setShowPermissionDialog] = useState(false);
+  const [showImageErrorDialog, setShowImageErrorDialog] = useState(false);
+  const [showImageSuccessDialog, setShowImageSuccessDialog] = useState(false);
+  const [showImageProcessErrorDialog, setShowImageProcessErrorDialog] = useState(false);
 
   const [selectedNutritionGoal, setSelectedNutritionGoal] = useState('maintain');
   const [customNutritionGoal, setCustomNutritionGoal] = useState('');
@@ -161,6 +181,7 @@ export default function ProfileEditScreen({ onClose }: ProfileEditScreenProps) {
         activityLevel: onboardingData?.screen5?.activitylevel || '',
         age: calculatedAge,
         dateOfBirth: formattedDate,
+        phoneNumber: onboardingData?.screen1?.PhoneNumber || '',
         heightFt: onboardingData?.screen4?.height_ft?.toString() || '',
         heightInches: onboardingData?.screen4?.height_inches?.toString() || '',
         heightCm: onboardingData?.screen4?.height_cm?.toString() || '',
@@ -212,7 +233,47 @@ export default function ProfileEditScreen({ onClose }: ProfileEditScreenProps) {
     loadFamilyMembers();
   }, [user?.emailAddresses?.[0]?.emailAddress]);
 
-  // Memoized form update function
+  // Validation functions
+  const validateHeight = useCallback((value: string, unit: 'ft' | 'in' | 'cm'): string | undefined => {
+    if (!value.trim()) return undefined;
+    
+    const numValue = parseFloat(value);
+    if (isNaN(numValue)) return `Please enter a valid number`;
+    
+    switch (unit) {
+      case 'ft':
+        if (numValue < 1 || numValue > 8) return 'Height must be between 1 and 8 feet';
+        break;
+      case 'in':
+        if (numValue < 0 || numValue > 11) return 'Inches must be between 0 and 11';
+        break;
+      case 'cm':
+        if (numValue < 30 || numValue > 272) return 'Height must be between 30 and 272 cm';
+        break;
+    }
+    
+    return undefined;
+  }, []);
+
+  const validateWeight = useCallback((value: string, unit: 'kg' | 'lb'): string | undefined => {
+    if (!value.trim()) return undefined;
+    
+    const numValue = parseFloat(value);
+    if (isNaN(numValue)) return `Please enter a valid number`;
+    
+    switch (unit) {
+      case 'kg':
+        if (numValue < 2 || numValue > 635) return 'Weight must be between 2 and 635 kg';
+        break;
+      case 'lb':
+        if (numValue < 4.4 || numValue > 1400) return 'Weight must be between 4.4 and 1400 lbs';
+        break;
+    }
+    
+    return undefined;
+  }, []);
+
+  // Enhanced form update function with validation
   const updateFormField = useCallback((field: keyof FormData, value: string | boolean) => {
     setFormData(prev => {
       const newData = { ...prev, [field]: value };
@@ -225,12 +286,47 @@ export default function ProfileEditScreen({ onClose }: ProfileEditScreenProps) {
       
       return newData;
     });
-  }, [calculateAge]);
 
-  // Memoized save function
+    // Validate the field if it's a measurement field
+    if (typeof value === 'string') {
+      let error: string | undefined;
+      
+      switch (field) {
+        case 'heightFt':
+          error = validateHeight(value, 'ft');
+          break;
+        case 'heightInches':
+          error = validateHeight(value, 'in');
+          break;
+        case 'heightCm':
+          error = validateHeight(value, 'cm');
+          break;
+        case 'weightKg':
+          error = validateWeight(value, 'kg');
+          break;
+        case 'weightLb':
+          error = validateWeight(value, 'lb');
+          break;
+      }
+      
+      setValidationErrors(prev => ({
+        ...prev,
+        [field]: error
+      }));
+    }
+  }, [calculateAge, validateHeight, validateWeight]);
+
+  // Enhanced save function with validation check
   const handleSave = useCallback(async () => {
     if (!formData.firstName.trim() || !formData.lastName.trim()) {
-      Alert.alert('Error', 'First name and last name are required.');
+      setShowValidationModal(true);
+      return;
+    }
+
+    // Check for validation errors
+    const hasErrors = Object.values(validationErrors).some(error => error);
+    if (hasErrors) {
+      setShowValidationModal(true);
       return;
     }
 
@@ -258,6 +354,7 @@ export default function ProfileEditScreen({ onClose }: ProfileEditScreenProps) {
         saveScreen1Data(userEmail, {
           FirstName: formData.firstName.trim(),
           LastName: formData.lastName.trim(),
+          PhoneNumber: formData.phoneNumber.trim(),
         }),
         saveScreen2Data(userEmail, {
           gender: formData.gender.trim(),
@@ -300,20 +397,25 @@ export default function ProfileEditScreen({ onClose }: ProfileEditScreenProps) {
       Alert.alert('Error', 'Failed to save profile data. Please try again.');
       setSaving(false);
     }
-  }, [formData, user?.emailAddresses?.[0]?.emailAddress, refetch]);
+  }, [formData, validationErrors, user?.emailAddresses?.[0]?.emailAddress, refetch]);
 
-  // Memoized input field renderer
+  // Enhanced input field renderer with validation
   const renderInputField = useCallback((
     label: string,
     field: keyof FormData,
     placeholder: string,
     keyboardType: 'default' | 'numeric' | 'email-address' = 'default',
-    multiline: boolean = false
+    multiline: boolean = false,
+    error?: string
   ) => (
     <View style={styles.inputGroup}>
       <Text style={styles.inputLabel}>{label}</Text>
       <TextInput
-        style={[styles.textInput, multiline && styles.textArea]}
+        style={[
+          styles.textInput, 
+          multiline && styles.textArea,
+          error && styles.textInputError
+        ]}
         value={formData[field] as string}
         onChangeText={(text) => updateFormField(field, text)}
         placeholder={placeholder}
@@ -323,8 +425,13 @@ export default function ProfileEditScreen({ onClose }: ProfileEditScreenProps) {
         numberOfLines={multiline ? 3 : 1}
         textAlignVertical={multiline ? 'top' : 'center'}
       />
+      {error && (
+        <Text style={styles.errorText}>{error}</Text>
+      )}
     </View>
   ), [formData, updateFormField]);
+
+
 
   // Memoized relationship icon and color functions
   const getRelationshipIcon = useCallback((relationship: string) => {
@@ -433,7 +540,7 @@ export default function ProfileEditScreen({ onClose }: ProfileEditScreenProps) {
     try {
       const { status } = await ImagePicker.requestMediaLibraryPermissionsAsync();
       if (status !== 'granted') {
-        Alert.alert('Permission Required', 'Please grant permission to access your photo library.');
+        setShowPermissionDialog(true);
         return;
       }
 
@@ -449,7 +556,7 @@ export default function ProfileEditScreen({ onClose }: ProfileEditScreenProps) {
       }
     } catch (error) {
       console.error('Error picking image:', error);
-      Alert.alert('Error', 'Failed to pick image. Please try again.');
+      setShowImageErrorDialog(true);
     }
   }, []);
 
@@ -468,10 +575,10 @@ export default function ProfileEditScreen({ onClose }: ProfileEditScreenProps) {
         try {
           const base64Data = reader.result as string;
           await user.setProfileImage({ file: base64Data });
-          Alert.alert('Success', 'Profile picture updated successfully!');
+          setShowImageSuccessDialog(true);
         } catch (base64Error: any) {
           console.error('Error with base64 approach:', base64Error);
-          Alert.alert('Error', 'Failed to update profile picture. Please try again.');
+          setShowImageProcessErrorDialog(true);
         } finally {
           setUploadingImage(false);
         }
@@ -479,13 +586,13 @@ export default function ProfileEditScreen({ onClose }: ProfileEditScreenProps) {
       
       reader.onerror = () => {
         console.error('Error reading file as base64');
-        Alert.alert('Error', 'Failed to process image. Please try again.');
+        setShowImageProcessErrorDialog(true);
         setUploadingImage(false);
       };
       
     } catch (error: any) {
       console.error('Error updating profile image:', error);
-      Alert.alert('Error', 'Failed to update profile picture. Please try again.');
+      setShowImageProcessErrorDialog(true);
       setUploadingImage(false);
     }
   }, [user]);
@@ -537,7 +644,7 @@ export default function ProfileEditScreen({ onClose }: ProfileEditScreenProps) {
     <View style={styles.card}>
       <View style={styles.cardHeader}>
         <View style={styles.iconContainer}>
-          <FontAwesome5 name={icon} size={18} color="#B6A16A" />
+          <FontAwesome5 name={icon} size={18} color="#2A9D8F" />
         </View>
         <Text style={styles.cardTitle}>{title}</Text>
       </View>
@@ -588,27 +695,32 @@ export default function ProfileEditScreen({ onClose }: ProfileEditScreenProps) {
   return (
     <View style={styles.container}>
       {/* Header */}
-      <View style={styles.header}>
-        <View style={styles.headerLeft}>
+      <View style={styles.headerContainer}>
+        <View style={styles.headerRow}>
+          <View style={styles.headerLeft}>
+            <TouchableOpacity 
+              style={styles.backButton}
+              onPress={() => onClose ? onClose() : router.push('/?tab=Settings')}
+            >
+              <Ionicons name="arrow-back" size={24} color="#2A9D8F" />
+            </TouchableOpacity>
+            <View style={styles.titleContainer}>
+              <Text style={styles.title}>Edit Profile</Text>
+              <View style={styles.titleUnderline} />
+            </View>
+          </View>
           <TouchableOpacity 
-            style={styles.backButton}
-            onPress={() => onClose ? onClose() : router.push('/?tab=Settings')}
+            style={[styles.saveButton, saving && styles.saveButtonDisabled]}
+            onPress={handleSave}
+            disabled={saving}
           >
-            <Ionicons name="arrow-back" size={24} color="#fff" />
+            {saving ? (
+              <ActivityIndicator size="small" color="#2A9D8F" />
+            ) : (
+              <Text style={styles.saveButtonText}>Save</Text>
+            )}
           </TouchableOpacity>
-          <Text style={styles.headerTitle}>Edit Profile</Text>
         </View>
-        <TouchableOpacity 
-          style={[styles.saveButton, saving && styles.saveButtonDisabled]}
-          onPress={handleSave}
-          disabled={saving}
-        >
-          {saving ? (
-            <ActivityIndicator size="small" color="#fff" />
-          ) : (
-            <Text style={styles.saveButtonText}>Save</Text>
-          )}
-        </TouchableOpacity>
       </View>
 
       <ScrollView 
@@ -626,7 +738,12 @@ export default function ProfileEditScreen({ onClose }: ProfileEditScreenProps) {
       >
         {/* Profile Picture Section */}
         <View style={styles.profileSection}>
-          <View style={styles.profileImageContainer}>
+          <TouchableOpacity 
+            style={styles.profileImageContainer}
+            onPress={handleImagePicker}
+            disabled={uploadingImage}
+            activeOpacity={0.7}
+          >
             <Image
               source={{ uri: user?.imageUrl }}
               style={styles.profileImage}
@@ -636,11 +753,12 @@ export default function ProfileEditScreen({ onClose }: ProfileEditScreenProps) {
                 <ActivityIndicator size="small" color="#fff" />
               </View>
             )}
-          </View>
+          </TouchableOpacity>
           <TouchableOpacity 
             style={[styles.changePhotoButton, uploadingImage && styles.changePhotoButtonDisabled]}
             onPress={handleImagePicker}
             disabled={uploadingImage}
+            activeOpacity={0.7}
           >
             {uploadingImage ? (
               <ActivityIndicator size="small" color="#FF5A1F" />
@@ -673,6 +791,21 @@ export default function ProfileEditScreen({ onClose }: ProfileEditScreenProps) {
               />
               {formData.dateOfBirth ? (
                 <Text style={styles.currentValueText}>Current: {formData.dateOfBirth}</Text>
+              ) : null}
+            </View>
+            
+            <View style={styles.inputGroup}>
+              <Text style={styles.inputLabel}>Phone Number</Text>
+              <TextInput
+                style={styles.textInput}
+                value={formData.phoneNumber}
+                onChangeText={(text) => updateFormField('phoneNumber', text)}
+                placeholder="Enter phone number"
+                placeholderTextColor="#999"
+                keyboardType="phone-pad"
+              />
+              {formData.phoneNumber ? (
+                <Text style={styles.currentValueText}>Current: {formData.phoneNumber}</Text>
               ) : null}
             </View>
             
@@ -724,7 +857,7 @@ export default function ProfileEditScreen({ onClose }: ProfileEditScreenProps) {
             <View style={styles.measurementCardsContainer}>
               {/* Height Card */}
               <View style={styles.measurementCard}>
-                <Ionicons name="resize" size={32} color="#FF5A1F" style={styles.measurementIcon} />
+                <Ionicons name="resize" size={32} color="#2A9D8F" style={styles.measurementIcon} />
                 <Text style={styles.measurementCardLabel}>Height</Text>
                 
                 {/* Height Unit Toggle */}
@@ -754,37 +887,55 @@ export default function ProfileEditScreen({ onClose }: ProfileEditScreenProps) {
                       <View style={styles.measurementInputCol}>
                         <Text style={styles.measurementInputLabel}>ft</Text>
                         <TextInput
-                          style={styles.measurementInput}
+                          style={[
+                            styles.measurementInput,
+                            validationErrors.heightFt && styles.measurementInputError
+                          ]}
                           value={formData.heightFt}
                           onChangeText={(text) => updateFormField('heightFt', text)}
                           placeholder="5"
                           placeholderTextColor="#999"
                           keyboardType="numeric"
                         />
+                        {validationErrors.heightFt && (
+                          <Text style={styles.measurementErrorText}>{validationErrors.heightFt}</Text>
+                        )}
                       </View>
                       <View style={styles.measurementInputCol}>
                         <Text style={styles.measurementInputLabel}>in</Text>
                         <TextInput
-                          style={styles.measurementInput}
+                          style={[
+                            styles.measurementInput,
+                            validationErrors.heightInches && styles.measurementInputError
+                          ]}
                           value={formData.heightInches}
                           onChangeText={(text) => updateFormField('heightInches', text)}
                           placeholder="8"
                           placeholderTextColor="#999"
                           keyboardType="numeric"
                         />
+                        {validationErrors.heightInches && (
+                          <Text style={styles.measurementErrorText}>{validationErrors.heightInches}</Text>
+                        )}
                       </View>
                     </>
                   ) : (
                     <View style={styles.measurementInputColWide}>
                       <Text style={styles.measurementInputLabel}>cm</Text>
                       <TextInput
-                        style={styles.measurementInput}
+                        style={[
+                          styles.measurementInput,
+                          validationErrors.heightCm && styles.measurementInputError
+                        ]}
                         value={formData.heightCm}
                         onChangeText={(text) => updateFormField('heightCm', text)}
                         placeholder="175"
                         placeholderTextColor="#999"
                         keyboardType="numeric"
                       />
+                      {validationErrors.heightCm && (
+                        <Text style={styles.measurementErrorText}>{validationErrors.heightCm}</Text>
+                      )}
                     </View>
                   )}
                 </View>
@@ -792,7 +943,7 @@ export default function ProfileEditScreen({ onClose }: ProfileEditScreenProps) {
 
               {/* Weight Card */}
               <View style={styles.measurementCard}>
-                <Ionicons name="barbell" size={32} color="#FF5A1F" style={styles.measurementIcon} />
+                <Ionicons name="barbell" size={32} color="#2A9D8F" style={styles.measurementIcon} />
                 <Text style={styles.measurementCardLabel}>Weight</Text>
                 
                 {/* Weight Unit Toggle */}
@@ -822,13 +973,21 @@ export default function ProfileEditScreen({ onClose }: ProfileEditScreenProps) {
                       {formData.weightUseMetric ? 'kg' : 'lb'}
                     </Text>
                     <TextInput
-                      style={styles.measurementInput}
+                      style={[
+                        styles.measurementInput,
+                        (formData.weightUseMetric ? validationErrors.weightKg : validationErrors.weightLb) && styles.measurementInputError
+                      ]}
                       value={formData.weightUseMetric ? formData.weightKg : formData.weightLb}
                       onChangeText={(text) => updateFormField(formData.weightUseMetric ? 'weightKg' : 'weightLb', text)}
                       placeholder={formData.weightUseMetric ? '70' : '150'}
                       placeholderTextColor="#999"
                       keyboardType="numeric"
                     />
+                    {(formData.weightUseMetric ? validationErrors.weightKg : validationErrors.weightLb) && (
+                      <Text style={styles.measurementErrorText}>
+                        {formData.weightUseMetric ? validationErrors.weightKg : validationErrors.weightLb}
+                      </Text>
+                    )}
                   </View>
                 </View>
               </View>
@@ -1013,11 +1172,11 @@ export default function ProfileEditScreen({ onClose }: ProfileEditScreenProps) {
                   </View>
                   
                   <TouchableOpacity
-                    style={styles.saveButton}
+                    style={styles.addMemberButton}
                     onPress={handleAddMember}
                   >
                     <Ionicons name="checkmark" size={20} color="#FFFFFF" />
-                    <Text style={styles.saveButtonText}>Add Member</Text>
+                    <Text style={styles.addMemberButtonText}>Add Member</Text>
                   </TouchableOpacity>
                 </View>
               )}
@@ -1176,19 +1335,79 @@ export default function ProfileEditScreen({ onClose }: ProfileEditScreenProps) {
         </View>
       </Modal>
 
+      {/* Validation Error Dialog */}
+      <ConfirmationDialog
+        visible={showValidationModal}
+        title="Validation Error"
+        message="Please fix the validation errors before saving. Check that all required fields are filled and measurement values are within valid ranges."
+        confirmText="OK"
+        cancelText=""
+        onConfirm={() => setShowValidationModal(false)}
+        onCancel={() => setShowValidationModal(false)}
+        confirmType="danger"
+      />
+
       {/* Save Success Dialog */}
       <ConfirmationDialog
         visible={showSaveModal}
         title="Success!"
         message="Your profile has been updated successfully."
         confirmText="Continue"
-        cancelText=""
+        cancelText="Cancel"
         onConfirm={() => {
           setShowSaveModal(false);
           onClose ? onClose() : router.push('/?tab=Settings');
         }}
         onCancel={() => setShowSaveModal(false)}
+        confirmType="success"
+      />
+
+      {/* Permission Required Dialog */}
+      <ConfirmationDialog
+        visible={showPermissionDialog}
+        title="Permission Required"
+        message="Please grant permission to access your photo library to change your profile picture."
+        confirmText="OK"
+        cancelText=""
+        onConfirm={() => setShowPermissionDialog(false)}
+        onCancel={() => setShowPermissionDialog(false)}
         confirmType="default"
+      />
+
+      {/* Image Picker Error Dialog */}
+      <ConfirmationDialog
+        visible={showImageErrorDialog}
+        title="Error"
+        message="Failed to pick image. Please try again."
+        confirmText="OK"
+        cancelText=""
+        onConfirm={() => setShowImageErrorDialog(false)}
+        onCancel={() => setShowImageErrorDialog(false)}
+        confirmType="danger"
+      />
+
+      {/* Image Success Dialog */}
+      <ConfirmationDialog
+        visible={showImageSuccessDialog}
+        title="Success"
+        message="Profile picture updated successfully!"
+        confirmText="OK"
+        cancelText=""
+        onConfirm={() => setShowImageSuccessDialog(false)}
+        onCancel={() => setShowImageSuccessDialog(false)}
+        confirmType="success"
+      />
+
+      {/* Image Process Error Dialog */}
+      <ConfirmationDialog
+        visible={showImageProcessErrorDialog}
+        title="Error"
+        message="Failed to update profile picture. Please try again."
+        confirmText="OK"
+        cancelText=""
+        onConfirm={() => setShowImageProcessErrorDialog(false)}
+        onCancel={() => setShowImageProcessErrorDialog(false)}
+        confirmType="danger"
       />
     </View>
   );
@@ -1197,7 +1416,7 @@ export default function ProfileEditScreen({ onClose }: ProfileEditScreenProps) {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#FCF7F2',
+    backgroundColor: '#FFFFFF',
   },
   centered: {
     justifyContent: 'center',
@@ -1208,44 +1427,80 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: '#666',
   },
-  header: {
+  headerContainer: {
+    backgroundColor: '#FFFFFF',
+    paddingTop: 10,
+    paddingBottom: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: '#F0F0F0',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05,
+    shadowRadius: 3,
+    elevation: 2,
+  },
+  headerRow: {
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
     paddingHorizontal: 20,
-    paddingVertical: 16,
-    backgroundColor: '#FF5A1F',
-    borderBottomWidth: 1,
-    borderBottomColor: '#E5E5E5',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 3,
+    marginBottom: 8,
   },
   headerLeft: {
     flexDirection: 'row',
     alignItems: 'center',
+    flex: 1,
   },
   backButton: {
     padding: 8,
+    marginRight: 12,
   },
-  headerTitle: {
-    fontSize: 18,
-    fontWeight: '600',
-    color: '#fff',
+  titleContainer: {
+    flexDirection: 'column',
+    alignItems: 'flex-start',
+  },
+  title: {
+    fontSize: 24,
+    fontWeight: '700',
+    color: '#2A9D8F',
+    letterSpacing: -0.5,
+    marginBottom: 4,
+  },
+  titleUnderline: {
+    width: 40,
+    height: 3,
+    backgroundColor: '#2A9D8F',
+    borderRadius: 2,
   },
   saveButton: {
-    backgroundColor: '#fff',
+    backgroundColor: '#E8F4F1',
     paddingHorizontal: 20,
     paddingVertical: 10,
     borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#2A9D8F',
   },
   saveButtonDisabled: {
     backgroundColor: '#ccc',
+    borderColor: '#ccc',
   },
   saveButtonText: {
-    color: '#FF5A1F',
+    color: '#2A9D8F',
+    fontSize: 16,
+    fontWeight: '500',
+  },
+  addMemberButton: {
+    backgroundColor: '#2A9D8F',
+    paddingHorizontal: 20,
+    paddingVertical: 12,
+    borderRadius: 8,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 8,
+  },
+  addMemberButtonText: {
+    color: '#FFFFFF',
     fontSize: 16,
     fontWeight: '500',
   },
@@ -1258,7 +1513,6 @@ const styles = StyleSheet.create({
   profileSection: {
     alignItems: 'center',
     paddingVertical: 24,
-    backgroundColor: '#fff',
     marginHorizontal: 20,
     marginTop: 20,
     borderRadius: 15,
@@ -1267,6 +1521,9 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.1,
     shadowRadius: 4,
     elevation: 3,
+    backgroundColor: '#FFFEFD',
+    borderWidth: 1,
+    borderColor: '#F2F2F2',
   },
   profileImageContainer: {
     position: 'relative',
@@ -1291,11 +1548,13 @@ const styles = StyleSheet.create({
   changePhotoButton: {
     paddingHorizontal: 20,
     paddingVertical: 8,
-    backgroundColor: '#FFF3E0',
+    backgroundColor: '#E8F4F1',
     borderRadius: 20,
+    borderWidth: 1,
+    borderColor: '#2A9D8F',
   },
   changePhotoText: {
-    color: '#FF5A1F',
+    color: '#2A9D8F',
     fontSize: 14,
     fontWeight: '500',
   },
@@ -1303,7 +1562,7 @@ const styles = StyleSheet.create({
     opacity: 0.6,
   },
   card: {
-    backgroundColor: '#fff',
+    backgroundColor: '#FFFEFD',
     borderRadius: 15,
     padding: 20,
     marginHorizontal: 20,
@@ -1313,6 +1572,8 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.1,
     shadowRadius: 4,
     elevation: 3,
+    borderWidth: 1,
+    borderColor: '#F2F2F2',
   },
   cardHeader: {
     flexDirection: 'row',
@@ -1323,7 +1584,7 @@ const styles = StyleSheet.create({
     width: 36,
     height: 36,
     borderRadius: 18,
-    backgroundColor: '#FFF3E0',
+    backgroundColor: '#E8F4F1',
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 12,
@@ -1355,6 +1616,15 @@ const styles = StyleSheet.create({
   textArea: {
     height: 80,
     paddingTop: 14,
+  },
+  textInputError: {
+    borderColor: '#FF5A1F',
+    borderWidth: 2,
+  },
+  errorText: {
+    color: '#FF5A1F',
+    fontSize: 12,
+    marginTop: 4,
   },
   row: {
     flexDirection: 'row',
@@ -1424,8 +1694,8 @@ const styles = StyleSheet.create({
     borderColor: '#E5E5E5',
   },
   radioButtonActive: {
-    backgroundColor: '#FF5A1F',
-    borderColor: '#FF5A1F',
+    backgroundColor: '#2A9D8F',
+    borderColor: '#2A9D8F',
   },
   radioButtonText: {
     fontSize: 14,
@@ -1534,10 +1804,10 @@ const styles = StyleSheet.create({
     marginTop: 24,
   },
   addCard: {
-    backgroundColor: '#FFF3E0',
+    backgroundColor: '#E8F4F1',
     borderRadius: 16,
     borderWidth: 2,
-    borderColor: '#FF5A1F',
+    borderColor: '#2A9D8F',
     borderStyle: 'dashed',
     padding: 24,
   },
@@ -1549,7 +1819,7 @@ const styles = StyleSheet.create({
     width: 48,
     height: 48,
     borderRadius: 24,
-    backgroundColor: '#FF5A1F',
+    backgroundColor: '#2A9D8F',
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -1639,7 +1909,7 @@ const styles = StyleSheet.create({
     padding: 8,
   },
   currentGoalCard: {
-    backgroundColor: '#FFF3E0',
+    backgroundColor: '#E8F4F1',
     borderRadius: 12,
     padding: 20,
     shadowColor: '#000',
@@ -1662,15 +1932,15 @@ const styles = StyleSheet.create({
     width: 48,
     height: 48,
     borderRadius: 24,
-    backgroundColor: '#FFF3E0',
+    backgroundColor: '#E8F4F1',
     borderWidth: 2,
-    borderColor: '#FF5A1F',
+    borderColor: '#2A9D8F',
     justifyContent: 'center',
     alignItems: 'center',
   },
   selectedIconBackground: {
-    backgroundColor: '#FF5A1F',
-    borderColor: '#FF5A1F',
+    backgroundColor: '#2A9D8F',
+    borderColor: '#2A9D8F',
   },
   goalText: {
     flex: 1,
@@ -1734,7 +2004,7 @@ const styles = StyleSheet.create({
     paddingVertical: 20,
   },
   modalGoalCard: {
-    backgroundColor: '#FFF3E0',
+    backgroundColor: '#E8F4F1',
     borderRadius: 12,
     padding: 20,
     shadowColor: '#000',
@@ -1747,9 +2017,9 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   modalSelectedCard: {
-    backgroundColor: '#FFF3E0',
+    backgroundColor: '#E8F4F1',
     borderWidth: 2,
-    borderColor: '#FF5A1F',
+    borderColor: '#2A9D8F',
   },
   customGoalContainer: {
     marginTop: 8,
@@ -1761,9 +2031,9 @@ const styles = StyleSheet.create({
     marginBottom: 8,
   },
   customGoalInput: {
-    backgroundColor: '#FFF3E0',
+    backgroundColor: '#E8F4F1',
     borderWidth: 2,
-    borderColor: '#FF5A1F',
+    borderColor: '#2A9D8F',
     borderRadius: 12,
     padding: 16,
     fontSize: 16,
@@ -1782,12 +2052,14 @@ const styles = StyleSheet.create({
     flex: 1,
     paddingVertical: 12,
     borderRadius: 8,
-    backgroundColor: '#F5F5DC',
+    backgroundColor: '#F8F9FA',
     alignItems: 'center',
+    borderWidth: 1,
+    borderColor: '#E9ECEF',
   },
   modalCancelText: {
     fontSize: 16,
-    color: '#7D7562',
+    color: '#6C757D',
     fontWeight: '500',
   },
   modalSaveButton: {
@@ -1798,7 +2070,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   modalSaveButtonActive: {
-    backgroundColor: '#FF5A1F',
+    backgroundColor: '#2A9D8F',
   },
   modalSaveText: {
     fontSize: 16,
@@ -1831,12 +2103,12 @@ const styles = StyleSheet.create({
   measurementCardLabel: {
     fontSize: 18,
     fontWeight: '700',
-    color: '#524500',
+    color: '#2A9D8F',
     marginBottom: 12,
   },
   unitToggle: {
     flexDirection: 'row',
-    backgroundColor: '#F5F5DC',
+    backgroundColor: '#E8F4F1',
     borderRadius: 20,
     padding: 4,
     marginBottom: 20,
@@ -1849,7 +2121,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   unitOptionSelected: {
-    backgroundColor: '#FF5A1F',
+    backgroundColor: '#2A9D8F',
     borderRadius: 20,
   },
   unitText: {
@@ -1897,6 +2169,15 @@ const styles = StyleSheet.create({
     width: '100%',
     maxWidth: 70,
   },
+  measurementInputError: {
+    borderColor: '#FF5A1F',
+    borderWidth: 2,
+  },
+  measurementErrorText: {
+    color: '#FF5A1F',
+    fontSize: 12,
+    marginTop: 4,
+  },
   // Relationship modal styles
   relationshipOptionsContainer: {
     width: '100%',
@@ -1904,7 +2185,7 @@ const styles = StyleSheet.create({
     paddingVertical: 20,
   },
   relationshipOption: {
-    backgroundColor: '#FFF3E0',
+    backgroundColor: '#E8F4F1',
     borderRadius: 12,
     padding: 16,
     shadowColor: '#000',
@@ -1914,9 +2195,9 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   relationshipOptionSelected: {
-    backgroundColor: '#FFF3E0',
+    backgroundColor: '#E8F4F1',
     borderWidth: 2,
-    borderColor: '#FF5A1F',
+    borderColor: '#2A9D8F',
   },
   relationshipOptionContent: {
     flexDirection: 'row',

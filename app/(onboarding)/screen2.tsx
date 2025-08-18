@@ -83,7 +83,7 @@ export default function OnboardingScreen2() {
   };
 
   const handleBack = () => {
-    router.push('/(onboarding)/screen1');
+    router.push('/(onboarding)/choice-screen');
   };
 
   const isFormValid = Boolean(gender);
@@ -110,7 +110,7 @@ export default function OnboardingScreen2() {
         onPress={() => setGender('male')}
       >
         <View style={styles.genderIcon}>
-          <Ionicons name="male" size={24} color={gender === 'male' ? '#524500' : '#000000'} />
+          <Ionicons name="male" size={24} color={gender === 'male' ? '#2A9D8F' : '#002B20'} />
         </View>
         <Text style={[
           styles.genderText,
@@ -126,7 +126,7 @@ export default function OnboardingScreen2() {
         onPress={() => setGender('female')}
       >
         <View style={styles.genderIcon}>
-          <Ionicons name="female" size={24} color={gender === 'female' ? '#524500' : '#000000'} />
+          <Ionicons name="female" size={24} color={gender === 'female' ? '#2A9D8F' : '#002B20'} />
         </View>
         <Text style={[
           styles.genderText,
@@ -142,7 +142,7 @@ export default function OnboardingScreen2() {
         onPress={() => setGender('other')}
       >
         <View style={styles.genderIcon}>
-          <Ionicons name="ellipse-outline" size={24} color={gender === 'other' ? '#524500' : '#000000'} />
+          <Ionicons name="ellipse-outline" size={24} color={gender === 'other' ? '#2A9D8F' : '#002B20'} />
         </View>
         <Text style={[
           styles.genderText,
@@ -159,33 +159,33 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     width: '100%',
     height: 56,
-    backgroundColor: '#F5F5DC',
+    backgroundColor: '#F0F0F0', // Changed from beige to light gray
     borderRadius: 12,
     paddingHorizontal: 16,
     marginBottom: 16,
     borderWidth: 1,
-    borderColor: '#EDE6D7',
+    borderColor: '#F0F0F0', // Changed border color
   },
   genderOptionSelected: {
-    borderColor: '#988D74',
+    borderColor: '#2A9D8F', // Changed to teal
     borderWidth: 2,
   },
   genderIcon: {
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: '#F8F6F0',
+    backgroundColor: '#FFFFFF', // Changed to white
     justifyContent: 'center',
     alignItems: 'center',
     marginRight: 16,
   },
   genderText: {
     fontSize: 16,
-    color: '#524500',
+    color: '#002B20', // Changed to dark green
     fontWeight: '500',
   },
   genderTextSelected: {
-    color: '#524500',
-    fontWeight: '500',
+    color: '#002B20', // Changed to dark green
+    fontWeight: '600', // Made selected text slightly bolder
   },
 }); 

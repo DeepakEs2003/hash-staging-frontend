@@ -15,6 +15,7 @@ import { Platform, ScrollView, StyleSheet, Text, View, ActivityIndicator } from 
 import { Medication } from '../../types/analysis';
 import { medicationService } from '../../services/medication-service';
 import React from 'react';
+import { eventBus } from '@/services/eventBus';
 import { useFocusEffect } from '@react-navigation/native';
 // Remove: import { useMedications } from '../MedicationContext';
 
@@ -68,6 +69,35 @@ export default function HomeScreen() {
   const [nutritionData, setNutritionData] = useState<NutritionData | null>(null);
   const [nutritionLoading, setNutritionLoading] = useState(false);
   const [lastFocusTime, setLastFocusTime] = useState<Date | null>(null);
+
+  // Event subscription to refresh after analysis is persisted
+  useEffect(() => {
+    const refreshAfterAnalysis = async () => {
+      if (!user?.primaryEmailAddress?.emailAddress) return;
+      setNutritionLoading(true);
+      setMealsLoading(true);
+      setLoading(true);
+      try {
+        await Promise.all([
+          fetchDailyNutrition(),
+          fetchRecentMeals(),
+          medicationService
+            .getMedications(user?.primaryEmailAddress?.emailAddress || '')
+            .then(data => setMedications(data))
+            .catch(() => setMedications([]))
+        ]);
+      } finally {
+        setNutritionLoading(false);
+        setMealsLoading(false);
+        setLoading(false);
+        setLastFocusTime(new Date());
+      }
+    };
+
+    const listener = () => refreshAfterAnalysis();
+    eventBus.on('analysis:completed', listener);
+    return () => eventBus.off('analysis:completed', listener);
+  }, [user?.primaryEmailAddress?.emailAddress]);
 
   // Function to handle closing the camera screen
   const handleCameraScreenClose = useCallback(() => {
@@ -238,80 +268,13 @@ export default function HomeScreen() {
   }, [shouldRefreshData, fetchDailyNutrition, fetchRecentMeals, user?.primaryEmailAddress?.emailAddress]);
 
   // Effect to refresh data when modal is closed
-  useEffect(() => {
-    if (!showCameraScreen && refreshTrigger > 0) {
-      setNutritionLoading(true);
-      setMealsLoading(true);
-      setLoading(true);
-      
-      Promise.all([
-        fetchDailyNutrition(),
-        fetchRecentMeals(),
-        medicationService.getMedications(user?.primaryEmailAddress?.emailAddress || '').then(data => {
-          setMedications(data);
-        }).catch(() => {
-          setMedications([]);
-        })
-      ]).finally(() => {
-        setNutritionLoading(false);
-        setMealsLoading(false);
-        setLoading(false);
-        setRefreshTrigger(0); // Reset the trigger
-      });
-    }
-  }, [showCameraScreen, refreshTrigger, fetchDailyNutrition, fetchRecentMeals, user?.primaryEmailAddress?.emailAddress]);
+  // REMOVED: This was causing duplicate refreshes. We now rely on event bus and explicit modal close refresh.
 
   // Simple effect to refresh data when modal closes
-  useEffect(() => {
-    if (!showCameraScreen && lastAnalysisTime) {
-      const timeSinceAnalysis = Date.now() - lastAnalysisTime.getTime();
-      
-      if (timeSinceAnalysis < 30000) { // Within 30 seconds
-        setNutritionLoading(true);
-        setMealsLoading(true);
-        setLoading(true);
-        
-        Promise.all([
-          fetchDailyNutrition(),
-          fetchRecentMeals(),
-          medicationService.getMedications(user?.primaryEmailAddress?.emailAddress || '').then(data => {
-            setMedications(data);
-          }).catch(() => {
-            setMedications([]);
-          })
-        ]).finally(() => {
-          setNutritionLoading(false);
-          setMealsLoading(false);
-          setLoading(false);
-          setLastAnalysisTime(null); // Reset
-        });
-      }
-    }
-  }, [showCameraScreen, lastAnalysisTime, fetchDailyNutrition, fetchRecentMeals, user?.primaryEmailAddress?.emailAddress]);
+  // REMOVED: This was causing duplicate refreshes. We now rely on event bus and explicit modal close refresh.
 
   // Universal effect to refresh data when modal closes
-  useEffect(() => {
-    if (!showCameraScreen) {
-      // Always refresh when modal closes, regardless of timing
-      setNutritionLoading(true);
-      setMealsLoading(true);
-      setLoading(true);
-      
-      Promise.all([
-        fetchDailyNutrition(),
-        fetchRecentMeals(),
-        medicationService.getMedications(user?.primaryEmailAddress?.emailAddress || '').then(data => {
-          setMedications(data);
-        }).catch(() => {
-          setMedications([]);
-        })
-      ]).finally(() => {
-        setNutritionLoading(false);
-        setMealsLoading(false);
-        setLoading(false);
-      });
-    }
-  }, [showCameraScreen, fetchDailyNutrition, fetchRecentMeals, user?.primaryEmailAddress?.emailAddress]);
+  // REMOVED: This was causing duplicate refreshes. We now rely on event bus and explicit modal close refresh.
 
 
 
@@ -413,8 +376,8 @@ export default function HomeScreen() {
         <Text style={styles.sectionTitle}>Today's Nutrition</Text>
         {nutritionLoading ? (
           <View style={styles.loadingContainer}>
-            <ActivityIndicator size="small" color="#FF5A1F" />
-            <Text style={styles.loadingText}>Loading nutrition data...</Text>
+            <ActivityIndicator size="small" color="#2A9D8F" />
+            <Text style={styles.loadingText}>Fetching your nutrition insights...</Text>
           </View>
         ) : nutritionData ? (
           <NutritionCard nutrition={nutritionData} />
@@ -429,8 +392,9 @@ export default function HomeScreen() {
           Upcoming Medications ({nextSlot.charAt(0).toUpperCase() + nextSlot.slice(1)})
         </Text>
         {loading ? (
-          <View style={{ padding: 16, alignItems: 'center' }}>
-            <Text>Loading medications...</Text>
+          <View style={styles.loadingContainer}>
+            <ActivityIndicator size="small" color="#2A9D8F" />
+            <Text style={styles.loadingText}>Loading your medication schedule...</Text>
           </View>
         ) : upcomingMeds.length === 0 ? (
           <View style={{ padding: 16, alignItems: 'center' }}>
@@ -446,8 +410,8 @@ export default function HomeScreen() {
         <View style={styles.activityCardWrapper}>
           {mealsLoading ? (
             <View style={styles.loadingContainer}>
-              <ActivityIndicator size="small" color="#FF5A1F" />
-              <Text style={styles.loadingText}>Loading recent meals...</Text>
+              <ActivityIndicator size="small" color="#2A9D8F" />
+              <Text style={styles.loadingText}>Loading your meal history...</Text>
             </View>
           ) : recentMeals.length > 0 ? (
             recentMeals.map((meal, index) => (
@@ -473,11 +437,33 @@ export default function HomeScreen() {
       }} />
       {showCameraScreen && (
         <View style={styles.modalOverlay}>
-          <FloatingCameraScreen onBack={() => {
+          <FloatingCameraScreen onBack={async () => {
             console.log('🔄 Home.tsx - onBack called from FloatingCameraScreen');
             setShowCameraScreen(false);
-            // Don't trigger data refresh for "Try Again" - let the component handle its own state
-            console.log('🔄 Home.tsx - Modal closed, showCameraScreen set to false');
+            setCameraScreenClosed(true);
+            // Small delay to allow backend to persist new entries
+            await new Promise(resolve => setTimeout(resolve, 600));
+            // Force immediate refresh without relying on effects
+            setNutritionLoading(true);
+            setMealsLoading(true);
+            setLoading(true);
+            try {
+              await Promise.all([
+                fetchDailyNutrition(),
+                fetchRecentMeals(),
+                medicationService
+                  .getMedications(user?.primaryEmailAddress?.emailAddress || '')
+                  .then(data => setMedications(data))
+                  .catch(() => setMedications([]))
+              ]);
+            } catch (e) {
+              console.log('🔄 Home.tsx - refresh after modal close errored', e);
+            } finally {
+              setNutritionLoading(false);
+              setMealsLoading(false);
+              setLoading(false);
+              console.log('🔄 Home.tsx - Modal closed and data refreshed');
+            }
           }} />
         </View>
       )}
@@ -488,7 +474,7 @@ export default function HomeScreen() {
 const styles = StyleSheet.create({
   screen: { 
     flex: 1, 
-    backgroundColor: '#FCF7F2', 
+    backgroundColor: '#FFFFFF', 
     paddingHorizontal: 0 
   },
   sectionTitle: { 
@@ -510,7 +496,7 @@ const styles = StyleSheet.create({
   loadingText: {
     marginTop: 12,
     fontSize: 14,
-    color: '#B2A77A',
+    color: '#2A9D8F',
     fontWeight: '500',
   },
   emptyContainer: {

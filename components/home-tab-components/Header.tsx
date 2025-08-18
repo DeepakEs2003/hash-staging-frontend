@@ -18,7 +18,7 @@ const Header: React.FC<HeaderProps> = ({ userAvatar, onNotificationPress, onProf
       ) : null}
       <Image source={require('@/assets/header-logo.png')} style={styles.logo} />
       <TouchableOpacity style={styles.notifBtn} onPress={onNotificationPress}>
-        <Ionicons name="notifications-outline" size={26} color="#FF4B2B" />
+        <Ionicons name="notifications-outline" size={26} color="#002B20" />
       </TouchableOpacity>
     </View>
   );

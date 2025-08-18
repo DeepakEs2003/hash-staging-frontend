@@ -49,6 +49,11 @@ export default ({config}: ConfigContext): ExpoConfig => ({
       "supportsTablet": true,
       "buildNumber": "2",
       "bundleIdentifier": getUniqueIdentifier(), 
+      "splash": {
+        "image": "./assets/images/splash-icon.png",
+        "resizeMode": "contain",
+        "backgroundColor": "#ffffff"
+      },
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
         "NSCameraUsageDescription": "Allow access to camera to take meal photos for nutrition analysis.",
@@ -65,6 +70,11 @@ export default ({config}: ConfigContext): ExpoConfig => ({
     "android": {
       "adaptiveIcon": {
         "foregroundImage": "./assets/images/adaptive-icon.png",
+        "backgroundColor": "#ffffff"
+      },
+      "splash": {
+        "image": "./assets/images/splash-icon.png",
+        "resizeMode": "contain",
         "backgroundColor": "#ffffff"
       },
       "package": getUniqueIdentifier(),
@@ -87,7 +97,14 @@ export default ({config}: ConfigContext): ExpoConfig => ({
       ]
     },
     "plugins": [
-      "expo-router"
+      "expo-router",
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Allow HashHealth to access your photo library to upload meal photos for nutrition analysis.",
+          "cameraPermission": "Allow HashHealth to access your camera to take meal photos for nutrition analysis."
+        }
+      ]
     ],
     "experiments": {
       "typedRoutes": true

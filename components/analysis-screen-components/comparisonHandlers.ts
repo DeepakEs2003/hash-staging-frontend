@@ -1,4 +1,5 @@
 import { compressImageIfTooLarge, compressMultipleImages } from '../imageUtils';
+import { eventBus } from '@/services/eventBus';
 
 export const handleComparison = async (
   capturedImages: string[],
@@ -76,6 +77,7 @@ export const handleComparison = async (
             body: JSON.stringify(historyPayload),
           })
             .then(res => res.json())
+            .then(() => eventBus.emit('analysis:completed'))
             .then(res => console.log('Before/After history stored:', res))
             .catch(err => console.error('Failed to store before/after history:', err));
         } catch (err) {

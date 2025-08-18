@@ -141,7 +141,7 @@ export default function MedicineScreen() {
               <MaterialCommunityIcons 
                 name="pill" 
                 size={20} 
-                color="#FF5A1F" 
+                color="#2A9D8F" 
               />
             </View>
             <View style={styles.nameContent}>
@@ -157,7 +157,7 @@ export default function MedicineScreen() {
                   <Ionicons
                     name={isExpanded ? 'chevron-up' : 'chevron-down'}
                     size={16}
-                    color="#FF5A1F"
+                    color="#2A9D8F"
                   />
                 </TouchableOpacity>
               )}
@@ -165,7 +165,7 @@ export default function MedicineScreen() {
           </View>
           <View style={styles.actionButtons}>
             <TouchableOpacity onPress={() => handleEdit(item.id)} style={styles.actionButton}>
-              <MaterialIcons name="edit" size={20} color="#FF5A1F" />
+              <MaterialIcons name="edit" size={20} color="#2A9D8F" />
             </TouchableOpacity>
             <TouchableOpacity onPress={() => handleDelete(item.id)} style={styles.actionButton}>
               <Ionicons name="trash-outline" size={20} color="#FF4B2B" />
@@ -222,26 +222,58 @@ export default function MedicineScreen() {
       <SafeAreaView style={styles.safeArea}>
         <MedicationsHeader onAdd={() => setShowAddModal(true)} />
         <View style={styles.loadingContainer}>
-          <ActivityIndicator size="large" color="#FF5A1F" />
+          <ActivityIndicator size="large" color="#2A9D8F" />
           <Text style={styles.loadingText}>Loading medications...</Text>
         </View>
       </SafeAreaView>
     );
   }
 
+  // Empty state component
+  const EmptyState = () => (
+    <View style={styles.emptyContainer}>
+      <View style={styles.emptyIconContainer}>
+        <MaterialCommunityIcons 
+          name="pill" 
+          size={60} 
+          color="#2A9D8F" 
+        />
+      </View>
+      <Text style={styles.emptyTitle}>No Medications Yet</Text>
+      <Text style={styles.emptyDescription}>
+        Start tracking your medications to get personalized insights and reminders.
+      </Text>
+      <TouchableOpacity 
+        style={styles.emptyAddButton}
+        onPress={() => setShowAddModal(true)}
+      >
+        <MaterialCommunityIcons 
+          name="plus" 
+          size={24} 
+          color="#fff" 
+        />
+        <Text style={styles.emptyAddButtonText}>Add Your First Medication</Text>
+      </TouchableOpacity>
+    </View>
+  );
+
   return (
     <SafeAreaView style={styles.safeArea}>
       <MedicationsHeader onAdd={() => setShowAddModal(true)} />
       <View style={{ flex: 1 }}>
-        <FlatList
-          data={medications}
-          keyExtractor={(item) => item.id}
-          renderItem={renderMedication}
-          contentContainerStyle={styles.listContent}
-          showsVerticalScrollIndicator={true}
-          refreshing={loading}
-          onRefresh={fetchMedications}
-        />
+        {medications.length === 0 ? (
+          <EmptyState />
+        ) : (
+          <FlatList
+            data={medications}
+            keyExtractor={(item) => item.id}
+            renderItem={renderMedication}
+            contentContainerStyle={styles.listContent}
+            showsVerticalScrollIndicator={true}
+            refreshing={loading}
+            onRefresh={fetchMedications}
+          />
+        )}
       </View>
       <ConfirmationDialog
         visible={showDialog}
@@ -270,7 +302,7 @@ export default function MedicineScreen() {
 const styles = StyleSheet.create({
   safeArea: {
     flex: 1,
-    backgroundColor: '#FCF7F2',
+    backgroundColor: '#FFFFFF',
   },
   title: {
     fontSize: 20,
@@ -302,9 +334,9 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     paddingHorizontal: 20,
     paddingVertical: 16,
-    backgroundColor: '#FFF8F5',
+    backgroundColor: '#F0F0F0',
     borderBottomWidth: 1,
-    borderBottomColor: '#F0F0F0',
+    borderBottomColor: '#E0E0E0',
   },
   nameContainer: {
     flexDirection: 'row',
@@ -316,7 +348,7 @@ const styles = StyleSheet.create({
     width: 40,
     height: 40,
     borderRadius: 20,
-    backgroundColor: '#FFF0E6',
+    backgroundColor: '#E8F4F1',
     alignItems: 'center',
     justifyContent: 'center',
     marginRight: 12,
@@ -452,5 +484,55 @@ const styles = StyleSheet.create({
     fontSize: 16,
     color: '#666',
     marginTop: 10,
+  },
+  emptyContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 20,
+    backgroundColor: '#F0F0F0',
+  },
+  emptyIconContainer: {
+    width: 100,
+    height: 100,
+    borderRadius: 50,
+    backgroundColor: '#E8F4F1',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 20,
+  },
+  emptyTitle: {
+    fontSize: 24,
+    fontWeight: 'bold',
+    color: '#222',
+    marginBottom: 10,
+    textAlign: 'center',
+  },
+  emptyDescription: {
+    fontSize: 16,
+    color: '#666',
+    textAlign: 'center',
+    marginBottom: 30,
+    lineHeight: 22,
+  },
+  emptyAddButton: {
+    backgroundColor: '#2A9D8F',
+    borderRadius: 32,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 14,
+    paddingHorizontal: 30,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.18,
+    shadowRadius: 8,
+    elevation: 8,
+  },
+  emptyAddButtonText: {
+    color: '#fff',
+    fontWeight: 'bold',
+    fontSize: 18,
+    marginLeft: 10,
   },
 }); 

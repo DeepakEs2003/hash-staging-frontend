@@ -1,4 +1,5 @@
 import { compressImageIfTooLarge, compressMultipleImages } from '../imageUtils';
+import { eventBus } from '@/services/eventBus';
 
 export const handleSaveImages = async (
   capturedImages: string[],
@@ -35,7 +36,7 @@ export const handleSaveImages = async (
         ],
       };
 
-
+                  console.log('🔄 imageAnalysisHandlers - Payload being sent to backend (base64 image omitted)');
 
       // 3. Send to food analysis API
       const response = await fetch('https://hash-backend-eight.vercel.app/api/food-analysis', {
@@ -67,6 +68,7 @@ export const handleSaveImages = async (
           body: JSON.stringify(historyPayload),
         })
           .then(res => res.json())
+          .then(() => eventBus.emit('analysis:completed'))
           .catch(err => console.error('Failed to store analysis history:', err));
       } catch (err) {
         console.error('Error preparing analysis history:', err);
@@ -90,8 +92,6 @@ export const handleSaveImages = async (
         images: base64Images,
         medications: medsForNowMapped,
       };
-
-
 
       // 4. Send to summarize API
       const response = await fetch('https://hash-backend-eight.vercel.app/api/summarize', {
@@ -131,6 +131,7 @@ export const handleSaveImages = async (
               body: JSON.stringify(historyPayload),
             })
               .then(res => res.json())
+              .then(() => eventBus.emit('analysis:completed'))
               .catch(err => console.error('Failed to store meal stitch history:', err));
           } catch (err) {
             console.error('Error preparing meal stitch history:', err);

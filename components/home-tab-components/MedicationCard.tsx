@@ -16,7 +16,7 @@ const MedicationCard: React.FC<MedicationCardProps> = ({ medication, iconColor }
         <MaterialCommunityIcons 
           name="pill" 
           size={28} 
-          color={"#FF5A1F"} 
+          color={"#2A9D8F"} 
           style={{ marginRight: 12 }} 
         />
         <View style={{ flex: 1 }}>
@@ -32,7 +32,11 @@ const styles = StyleSheet.create({
   medicationCard: { 
     marginHorizontal: 16, 
     paddingVertical: 10, 
-    paddingHorizontal: 12 
+    paddingHorizontal: 12,
+    backgroundColor: '#FFFEFD',
+    borderColor: "#F2F2F2",
+    borderWidth: 1,
+    borderRadius: 16,
   },
   medicationRow: { 
     flexDirection: 'row', 

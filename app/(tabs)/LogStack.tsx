@@ -1,11 +1,9 @@
-import React from 'react';
-import { createStackNavigator } from '@react-navigation/stack';
-import { RouteProp, useRoute, useNavigation } from '@react-navigation/native';
-import { StackNavigationProp } from '@react-navigation/stack';
-import LogScreen from './Log';
-import ImageAnalysisScreen from '@/components/analysis-screen-components/ImageAnalysisScreen';
 import ComparisonResultScreen from '@/components/analysis-screen-components/ComparisonResultScreen';
+import ImageAnalysisScreen from '@/components/analysis-screen-components/ImageAnalysisScreen';
 import MultiItemAnalysisScreen from '@/components/analysis-screen-components/MultiItemAnalysisScreen';
+import { RouteProp, useNavigation, useRoute } from '@react-navigation/native';
+import { createStackNavigator, StackNavigationProp } from '@react-navigation/stack';
+import LogScreen from './Log';
 
 // Define the parameter types for each screen
 export type LogStackParamList = {
@@ -14,6 +12,7 @@ export type LogStackParamList = {
     imageUri: string;
     analysisResult: any;
     images?: string[];
+    isFromMultiItem?: boolean;
   };
   ComparisonResult: {
     result: {
@@ -22,6 +21,7 @@ export type LogStackParamList = {
       success?: boolean;
       [key: string]: any;
     };
+    images?: string[];
   };
   MultiItemAnalysis: {
     items: any[];
@@ -45,6 +45,12 @@ function ImageAnalysisWrapper() {
       analysisResult={route.params.analysisResult}
       images={route.params.images}
       onBack={() => navigation.goBack()}
+      onEdit={route.params.isFromMultiItem ? undefined : (newDishName) => {
+        console.log('🔄 ImageAnalysisScreen - Edit button pressed in LogStack');
+        console.log('🔄 New dish name:', newDishName);
+        // Handle edit functionality here
+        // For now, just log the action
+      }}
     />
   );
 }
@@ -57,6 +63,7 @@ function ComparisonResultWrapper() {
   return (
     <ComparisonResultScreen
       result={route.params.result}
+      images={route.params.images}
       onBack={() => navigation.goBack()}
     />
   );
@@ -80,6 +87,7 @@ function MultiItemAnalysisWrapper() {
             medication_alert: unifiedMeal?.medicationAlert || unifiedMeal?.medication_alert
           },
           images: route.params.images,
+          isFromMultiItem: true,
         });
       } else {
         // Fallback to the original analysis result
@@ -87,6 +95,7 @@ function MultiItemAnalysisWrapper() {
           imageUri: route.params.images[0] || '',
           analysisResult: route.params.analysisResult,
           images: route.params.images,
+          isFromMultiItem: true,
         });
       }
     } else {
@@ -99,6 +108,7 @@ function MultiItemAnalysisWrapper() {
           medication_alert: item?.medicationAlert || item?.medication_alert
         },
         images: [route.params.images[index]],
+        isFromMultiItem: true,
       });
     }
   };

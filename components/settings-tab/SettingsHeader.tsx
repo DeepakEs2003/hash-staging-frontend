@@ -4,40 +4,45 @@ import { StyleSheet, Text, View } from 'react-native';
 
 const SettingsHeader: React.FC = () => {
   return (
-    <LinearGradient
-      colors={['#FF6B35', '#FF5A1F']}
-      start={{ x: 0, y: 0 }}
-      end={{ x: 1, y: 0 }}
-      style={styles.headerGradient}
-    >
+    <View style={styles.headerContainer}>
       <View style={styles.headerRow}>
         <Text style={styles.title}>Settings</Text>
+        <View style={styles.titleUnderline} />
       </View>
-    </LinearGradient>
+    </View>
   );
 };
 
 const styles = StyleSheet.create({
-  headerGradient: {
+  headerContainer: {
+    backgroundColor: '#FFFFFF',
+    paddingTop: 10,
+    paddingBottom: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: '#F0F0F0',
     shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 4,
-    elevation: 4,
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.05,
+    shadowRadius: 3,
+    elevation: 2,
   },
   headerRow: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-    backgroundColor: 'transparent',
+    flexDirection: 'column',
+    alignItems: 'flex-start',
     paddingHorizontal: 20,
-    paddingVertical: 16,
   },
   title: {
-    fontSize: 22,
-    fontWeight: 'bold',
-    color: '#fff',
-    letterSpacing: 0.5,
+    fontSize: 28,
+    fontWeight: '700',
+    color: '#2A9D8F',
+    letterSpacing: -0.5,
+    marginBottom: 8,
+  },
+  titleUnderline: {
+    width: 40,
+    height: 3,
+    backgroundColor: '#2A9D8F',
+    borderRadius: 2,
   },
 });
 

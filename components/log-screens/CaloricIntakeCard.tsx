@@ -98,7 +98,7 @@ const CaloricIntakeCard: React.FC<CaloricIntakeCardProps> = ({ data }) => {
           <Text style={styles.nutritionLabel}>Calories Intake</Text>
           {/* Meals Logged - icon left, number and caption right */}
           <View style={{ flexDirection: 'row', alignItems: 'center', marginVertical: 8 }}>
-            <MaterialIcons name="restaurant" size={24} color="#FF5A1F" style={{ marginRight: 10 }} />
+            <MaterialIcons name="restaurant" size={24} color="#2A9D8F" style={{ marginRight: 10 }} />
             <View>
               <Text style={{ fontSize: 28, fontWeight: 'bold', color: '#524500', marginTop: 2 }}>
                 {data.mealsLogged ?? 0}
@@ -138,12 +138,12 @@ const CaloricIntakeCard: React.FC<CaloricIntakeCardProps> = ({ data }) => {
               strokeWidth={strokeWidth}
               fill="transparent"
             />
-            {/* Progress ring (orange accent) */}
+            {/* Progress ring (teal accent) */}
             <Circle
               cx={70}
               cy={70}
               r={60}
-              stroke="#FF5A1F"
+              stroke="#2A9D8F"
               strokeWidth={strokeWidth}
               fill="transparent"
               strokeDasharray={2 * Math.PI * 60}
@@ -154,8 +154,8 @@ const CaloricIntakeCard: React.FC<CaloricIntakeCardProps> = ({ data }) => {
           </Svg>
           {/* Inner circle: white, larger */}
           <View style={[styles.innerCircle, { width: 90, height: 90, borderRadius: 45, backgroundColor: '#fff', position: 'absolute', }]}> 
-            <Text style={[styles.calorieValue, { fontSize: calorieFontSize, color: '#FE3301', textAlign: 'center' }]}>{data.calories}</Text>
-            <Text style={[styles.calorieUnit, { fontSize: 16, color: '#FE3301', textAlign: 'center', marginTop: -4 }]}>kCal</Text>
+            <Text style={[styles.calorieValue, { fontSize: calorieFontSize, color: '#002B20', textAlign: 'center' }]}>{data.calories}</Text>
+            <Text style={[styles.calorieUnit, { fontSize: 16, color: '#002B20', textAlign: 'center', marginTop: -4 }]}>kCal</Text>
           </View>
         </View>
       </View>
@@ -166,6 +166,10 @@ const CaloricIntakeCard: React.FC<CaloricIntakeCardProps> = ({ data }) => {
 const styles = StyleSheet.create({
   caloriesCard: {
     marginBottom: 8,
+    backgroundColor: '#FFFEFD',
+    borderColor: "#F2F2F2",
+    borderWidth: 1,
+    borderRadius: 16,
   },
   caloriesRow: { 
     flexDirection: 'row', 

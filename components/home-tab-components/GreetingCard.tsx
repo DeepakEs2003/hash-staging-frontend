@@ -1,6 +1,6 @@
 import Container from '@/components/Container';
 import React from 'react';
-import { Image, StyleSheet, Text, View } from 'react-native';
+import { Image, StyleSheet, Text, View, ActivityIndicator } from 'react-native';
 import { useOnboardingDataContext } from '@/app/(onboarding)/components/OnboardingDataContext';
 
 const GreetingCard: React.FC = () => {
@@ -11,7 +11,11 @@ const GreetingCard: React.FC = () => {
     <Container style={styles.greetingCard}>
       <View style={styles.greetingContent}>
         <Text style={styles.greetingTitle}>
-          Hi {loading ? "" : firstName},
+          Hi {loading ? (
+            <ActivityIndicator size="small" color="#2A9D8F" />
+          ) : (
+            firstName
+          )},
         </Text>
         <Text style={styles.greetingSubtitle}>here's your daily overview</Text>
       </View>
@@ -28,7 +32,7 @@ const styles = StyleSheet.create({
   greetingCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#FFE8E3',
+    backgroundColor: '#F0F0F0',
     marginHorizontal: 16,
     marginTop: 4,
     marginBottom: 12,

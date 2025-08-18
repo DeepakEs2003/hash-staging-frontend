@@ -61,7 +61,7 @@ const NutritionGoalItem = React.memo(({
             <Ionicons 
               name={goal.icon as any} 
               size={24} 
-              color={isSelected ? '#F5F5DC' : '#524500'} 
+              color={isSelected ? '#FFFFFF' : '#002B20'} 
             />
           </View>
         </View>
@@ -242,7 +242,7 @@ export default function OnboardingScreen6() {
               value={customGoal}
               onChangeText={setCustomGoalInput}
               placeholder="e.g., Build muscle while losing fat, Follow keto diet..."
-              placeholderTextColor="#7D7562"
+              placeholderTextColor="#002B20"
               multiline
               numberOfLines={3}
               textAlignVertical="top"
@@ -260,7 +260,7 @@ const styles = StyleSheet.create({
     gap: 16,
   },
   goalCard: {
-    backgroundColor: '#F5F5DC',
+    backgroundColor: '#F0F0F0',
     borderRadius: 12,
     padding: 20,
     shadowColor: '#000',
@@ -273,9 +273,9 @@ const styles = StyleSheet.create({
     elevation: 2,
   },
   selectedCard: {
-    backgroundColor: '#F5F5DC',
+    backgroundColor: '#F0F0F0',
     borderWidth: 2,
-    borderColor: '#524500',
+    borderColor: '#2A9D8F',
   },
   goalContent: {
     flexDirection: 'row',
@@ -288,15 +288,15 @@ const styles = StyleSheet.create({
     width: 48,
     height: 48,
     borderRadius: 24,
-    backgroundColor: '#F5F5DC',
+    backgroundColor: '#F0F0F0',
     borderWidth: 2,
-    borderColor: '#524500',
+    borderColor: '#2A9D8F',
     justifyContent: 'center',
     alignItems: 'center',
   },
   selectedIconBackground: {
-    backgroundColor: '#524500',
-    borderColor: '#524500',
+    backgroundColor: '#2A9D8F',
+    borderColor: '#2A9D8F',
   },
   goalText: {
     flex: 1,
@@ -304,10 +304,10 @@ const styles = StyleSheet.create({
   goalTitle: {
     fontSize: 16,
     fontWeight: '600',
-    color: '#524500',
+    color: '#002B20',
   },
   selectedText: {
-    color: '#524500',
+    color: '#002B20',
   },
   customGoalContainer: {
     marginTop: 8,
@@ -315,17 +315,17 @@ const styles = StyleSheet.create({
   customGoalLabel: {
     fontSize: 14,
     fontWeight: '600',
-    color: '#524500',
+    color: '#002B20',
     marginBottom: 8,
   },
   customGoalInput: {
-    backgroundColor: '#F5F5DC',
+    backgroundColor: '#F0F0F0',
     borderWidth: 2,
-    borderColor: '#524500',
+    borderColor: '#2A9D8F',
     borderRadius: 12,
     padding: 16,
     fontSize: 16,
-    color: '#524500',
+    color: '#002B20',
     minHeight: 100,
     textAlignVertical: 'top',
   },

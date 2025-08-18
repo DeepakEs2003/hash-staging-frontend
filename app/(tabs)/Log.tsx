@@ -3,14 +3,13 @@ import FloatingCameraButton from '@/components/FloatingCameraButton';
 import CaloricIntakeCard from '@/components/log-screens/CaloricIntakeCard';
 import DateSelector from '@/components/log-screens/DateSelector';
 import LogHeader from '@/components/log-screens/LogHeader';
-import MealSection from '@/components/log-screens/MealSection';
 import MealHistoryCard from '@/components/log-screens/MealHistoryCard';
-import { useEffect, useState, useCallback } from 'react';
-import { Alert, Modal, ScrollView, StyleSheet, Text, View, ActivityIndicator, TouchableOpacity, RefreshControl } from 'react-native';
-import { MaterialIcons } from '@expo/vector-icons';
 import { useUser } from '@clerk/clerk-expo';
+import { Ionicons, MaterialIcons } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
-import { Ionicons } from '@expo/vector-icons'; // Add for icons
+import { useCallback, useEffect, useState } from 'react';
+import { ActivityIndicator, Alert, Modal, RefreshControl, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { eventBus } from '@/services/eventBus';
 
 // FamilyMember type
 interface FamilyMember {
@@ -67,6 +66,7 @@ const caloricData = {
 export default function LogScreen() {
   const { user } = useUser();
   const [days, setDays] = useState(getInitialDays());
+  const [selectedDate, setSelectedDate] = useState<Date>(new Date()); // Initialize with today's date
   const [showAddMeal, setShowAddMeal] = useState(false);
   const [mealHistory, setMealHistory] = useState<any[]>([]);
   const [totalMealCount, setTotalMealCount] = useState<number>(0);
@@ -85,18 +85,31 @@ export default function LogScreen() {
   useEffect(() => {
     // Update week if the day changes (e.g., at midnight)
     const interval = setInterval(() => {
-      setDays(getInitialDays());
+      setDays(prevDays => {
+        const newDays = getInitialDays();
+        // Find the currently selected day
+        const selectedDay = prevDays.find(d => d.isSelected);
+        if (selectedDay) {
+          // Try to preserve the selected date
+          const matchingDayIndex = newDays.findIndex(d => d.date === selectedDay.date);
+          if (matchingDayIndex !== -1) {
+            // If the selected date is still in the new week, keep it selected
+            return newDays.map((d, i) => ({ ...d, isSelected: i === matchingDayIndex }));
+          }
+        }
+        // If no previous selection or date not found in new week, use default (today)
+        return newDays;
+      });
     }, 60 * 1000); // check every minute
     return () => clearInterval(interval);
   }, []);
 
-  // Find the selected day and check if it is today
-  const selectedDay = days.find(d => d.isSelected);
+  // Check if the selected date is today
   const today = new Date();
-  const isToday = selectedDay &&
-    Number(selectedDay.date) === today.getDate() &&
-    today.getMonth() === today.getMonth() &&
-    today.getFullYear() === today.getFullYear();
+  const isToday = selectedDate &&
+    selectedDate.getDate() === today.getDate() &&
+    selectedDate.getMonth() === today.getMonth() &&
+    selectedDate.getFullYear() === today.getFullYear();
 
   // Create fetch functions that can be reused
 
@@ -112,27 +125,7 @@ export default function LogScreen() {
     try {
       const userEmail = user.primaryEmailAddress.emailAddress;
       
-      // Get the selected date from the days array
-      const selectedDay = days.find(d => d.isSelected);
-      if (!selectedDay) {
-        setTotalCalories(0);
-        setTotalMealCount(0);
-        setTotalMealAnalysis([]);
-        return;
-      }
-
-      // Calculate the selected date based on the selected day
-      const today = new Date();
-      const dayOfWeek = today.getDay();
-      const diffToMonday = (dayOfWeek + 6) % 7;
-      const monday = new Date(today);
-      monday.setDate(today.getDate() - diffToMonday);
-      
-      // Find the index of the selected day in the week
-      const selectedDayIndex = days.findIndex(d => d.isSelected);
-      const selectedDate = new Date(monday);
-      selectedDate.setDate(monday.getDate() + selectedDayIndex);
-      
+      // Use the selected date directly
       const selectedDateStr = selectedDate.toISOString().split('T')[0]; // Format: YYYY-MM-DD
       
       // Use daily-nutrition route to get both calories and meal count
@@ -170,7 +163,7 @@ export default function LogScreen() {
       setTotalMealCount(0);
       setTotalMealAnalysis([]);
     }
-  }, [days, user?.primaryEmailAddress?.emailAddress]);
+  }, [selectedDate, user?.primaryEmailAddress?.emailAddress]);
 
   // Fetch family members when filter modal opens
   useEffect(() => {
@@ -216,27 +209,16 @@ export default function LogScreen() {
       console.log('🔍 Filter debug - selectedFamilyMembers:', selectedFamilyMembers);
       console.log('🔍 Filter debug - familyMemberParam:', familyMemberParam);
       
-      // Get the selected date from the days array
-      const selectedDay = days.find(d => d.isSelected);
-      if (!selectedDay) {
+      // Check if selectedDate is available
+      if (!selectedDate) {
         setMealHistory([]);
         setLoading(false);
         return;
       }
 
-      // Calculate the selected date based on the selected day
-      const today = new Date();
-      const dayOfWeek = today.getDay();
-      const diffToMonday = (dayOfWeek + 6) % 7;
-      const monday = new Date(today);
-      monday.setDate(today.getDate() - diffToMonday);
-      
-      // Find the index of the selected day in the week
-      const selectedDayIndex = days.findIndex(d => d.isSelected);
-      const selectedDate = new Date(monday);
-      selectedDate.setDate(monday.getDate() + selectedDayIndex);
-      
+      // Use the selected date directly
       const selectedDateStr = selectedDate.toISOString().split('T')[0]; // Format: YYYY-MM-DD
+      console.log('Fetching meal history for date:', selectedDateStr);
       
       // If multiple family members are selected, make separate API calls and combine results
       if (selectedFamilyMembers.length > 1) {
@@ -275,6 +257,7 @@ export default function LogScreen() {
         if (response.ok) {
           const data = await response.json();
           console.log('Fetched meal history data:', data);
+          console.log('Meal history array length:', data.data?.length || 0);
           setMealHistory(data.data || []);
         } else if (response.status === 404) {
           // If unified-history route doesn't exist, try the existing history route
@@ -300,7 +283,7 @@ export default function LogScreen() {
     } finally {
       setLoading(false);
     }
-  }, [days, user?.primaryEmailAddress?.emailAddress, selectedFilter, selectedFamilyMembers]);
+  }, [selectedDate, user?.primaryEmailAddress?.emailAddress, selectedFilter, selectedFamilyMembers]);
 
   // Refresh function that can be called when screen comes into focus
   const refreshData = useCallback(() => {
@@ -352,9 +335,63 @@ export default function LogScreen() {
     fetchMealHistory();
   }, [fetchMealHistory]);
 
+  // Debug meal history changes
+  useEffect(() => {
+    console.log('Meal history updated:', mealHistory.length, 'items');
+  }, [mealHistory]);
+
+  // Listen for analysis completion to refresh current day data
+  useEffect(() => {
+    const refresh = async () => {
+      setLoading(true);
+      try {
+        await Promise.all([fetchDailyNutritionData(), fetchMealHistory()]);
+      } finally {
+        setLoading(false);
+        setLastFocusTime(new Date());
+      }
+    };
+    const listener = () => refresh();
+    eventBus.on('analysis:completed', listener);
+    return () => eventBus.off('analysis:completed', listener);
+  }, [fetchDailyNutritionData, fetchMealHistory]);
+
   const handleSelectDay = (idx: number) => {
     setDays(days.map((d, i) => ({ ...d, isSelected: i === idx })));
   };
+
+  // New handler for date selection from the enhanced DateSelector
+  const handleDateSelect = (selectedDate: Date) => {
+    console.log('Date selected:', selectedDate.toISOString());
+    setSelectedDate(selectedDate);
+    
+    // Update the days array to reflect the selected date
+    const today = new Date();
+    const dayOfWeek = today.getDay();
+    const diffToMonday = (dayOfWeek + 6) % 7;
+    const monday = new Date(today);
+    monday.setDate(today.getDate() - diffToMonday);
+    
+    // Calculate which day of the week the selected date is
+    const selectedDayOfWeek = selectedDate.getDay();
+    const adjustedDayOfWeek = selectedDayOfWeek === 0 ? 6 : selectedDayOfWeek - 1; // Convert to Monday=0 format
+    
+    // Update the days array to select the correct day
+    setDays(days.map((d, i) => ({ 
+      ...d, 
+      isSelected: i === adjustedDayOfWeek 
+    })));
+    
+    // Trigger data fetching for the new date
+    console.log('Triggering data fetch for date:', selectedDate.toISOString());
+  };
+
+  // Initialize with today's date selected
+  useEffect(() => {
+    const today = new Date();
+    setSelectedDate(today);
+    console.log('Initializing with today\'s date:', today.toISOString());
+  }, []);
 
   const openAddMeal = () => setShowAddMeal(true);
   const closeAddMeal = () => setShowAddMeal(false);
@@ -423,9 +460,16 @@ export default function LogScreen() {
             try {
               setLoading(true);
               
-              // Call the delete API endpoint
+              if (!user?.primaryEmailAddress?.emailAddress) {
+                Alert.alert('Error', 'User not authenticated');
+                return;
+              }
+
+              const userEmail = user.primaryEmailAddress.emailAddress;
+              
+              // Call the delete API endpoint with query parameters
               const response = await fetch(
-                `https://hash-backend-eight.vercel.app/api/unified-history/${mealId}`,
+                `https://hash-backend-eight.vercel.app/api/unified-history?user_id=${encodeURIComponent(userEmail)}&id=${encodeURIComponent(mealId)}`,
                 {
                   method: 'DELETE',
                   headers: {
@@ -443,7 +487,9 @@ export default function LogScreen() {
                 
                 Alert.alert('Success', 'Meal deleted successfully');
               } else {
-                throw new Error('Failed to delete meal');
+                const errorData = await response.json().catch(() => ({}));
+                console.error('Delete API error:', errorData);
+                throw new Error(errorData.error || 'Failed to delete meal');
               }
             } catch (error) {
               console.error('Error deleting meal:', error);
@@ -477,7 +523,12 @@ export default function LogScreen() {
             Last refreshed: {lastFocusTime.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', hour12: true })}
           </Text>
         )}
-        <DateSelector days={days} onSelect={handleSelectDay} />
+        <DateSelector 
+          days={days} 
+          onSelect={handleSelectDay} 
+          onDateSelect={handleDateSelect}
+          selectedDate={selectedDate}
+        />
         <CaloricIntakeCard data={{ 
           ...caloricData, 
           calories: totalCalories,
@@ -515,9 +566,24 @@ export default function LogScreen() {
               </View>
             )}
           </View>
-          <TouchableOpacity onPress={openFilterModal} style={{ padding: 8 }}>
-            <MaterialIcons name="filter-list" size={24} color="#524500" />
-          </TouchableOpacity>
+          <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+            {/* Clear filters button - only show when filters are applied */}
+            {(selectedFilter !== 'all' || selectedFamilyMembers.length > 1 || (selectedFamilyMembers.length === 1 && selectedFamilyMembers[0].name !== 'Me')) && (
+              <TouchableOpacity 
+                onPress={() => {
+                  setSelectedFilter('all');
+                  setSelectedFamilyMembers([{ id: 'me', name: 'Me', relationship: 'self' }]);
+                }} 
+                style={styles.clearFilterButton}
+              >
+                <MaterialIcons name="clear" size={18} color="#FF5A1F" />
+                <Text style={styles.clearFilterText}>Clear</Text>
+              </TouchableOpacity>
+            )}
+            <TouchableOpacity onPress={openFilterModal} style={{ padding: 8, marginLeft: 8 }}>
+              <MaterialIcons name="filter-list" size={24} color="#524500" />
+            </TouchableOpacity>
+          </View>
         </View>
         
         {/* Show meal history when there are meals for the selected day */}
@@ -525,8 +591,8 @@ export default function LogScreen() {
           <>
             {loading ? (
               <View style={{ alignItems: 'center', paddingVertical: 40 }}>
-                <ActivityIndicator size="large" color="#FF5A1F" />
-                <Text style={{ marginTop: 16, color: '#B2A77A', fontSize: 16 }}>
+                <ActivityIndicator size="large" color="#2A9D8F" />
+                <Text style={{ marginTop: 16, color: '#2A9D8F', fontSize: 16 }}>
                   Loading your meals...
                 </Text>
               </View>
@@ -546,7 +612,7 @@ export default function LogScreen() {
         ) : (
           /* Show empty state card if no meals are logged or not today */
           <View style={{
-            backgroundColor: '#FFF6ED',
+            backgroundColor: '#E8F4F1',
             borderRadius: 28,
             paddingVertical: 40,
             paddingHorizontal: 28,
@@ -554,8 +620,8 @@ export default function LogScreen() {
             marginBottom: 24,
             alignItems: 'center',
             borderWidth: 1.5,
-            borderColor: '#FFD6B0',
-            shadowColor: '#FF5A1F',
+            borderColor: '#B8E6E0',
+            shadowColor: '#2A9D8F',
             shadowOffset: { width: 0, height: 4 },
             shadowOpacity: 0.10,
             shadowRadius: 12,
@@ -565,27 +631,27 @@ export default function LogScreen() {
               width: 64,
               height: 64,
               borderRadius: 32,
-              backgroundColor: '#FFE5D0',
+              backgroundColor: '#D1E8E3',
               alignItems: 'center',
               justifyContent: 'center',
               marginBottom: 18,
             }}>
-              <MaterialIcons name="lunch-dining" size={38} color="#FF5A1F" />
+              <MaterialIcons name="lunch-dining" size={38} color="#2A9D8F" />
             </View>
-            <Text style={{ fontSize: 20, color: '#FF5A1F', fontWeight: '800', marginBottom: 8, textAlign: 'center', letterSpacing: 0.2 }}>
+            <Text style={{ fontSize: 20, color: '#2A9D8F', fontWeight: '800', marginBottom: 8, textAlign: 'center', letterSpacing: 0.2 }}>
               {isToday ? 'No meals yet' : 'No entries found'}
             </Text>
             {isToday ? (
               <>
-                <Text style={{ fontSize: 15, color: '#B2A77A', textAlign: 'center', fontWeight: '500', marginTop: 2, letterSpacing: 0.1 }}>
+                <Text style={{ fontSize: 15, color: '#5A7A75', textAlign: 'center', fontWeight: '500', marginTop: 2, letterSpacing: 0.1 }}>
                   Start logging to keep track of your nutrition today.
                 </Text>
-                <Text style={{ fontSize: 13, color: '#B2A77A', textAlign: 'center', marginTop: 10, fontStyle: 'italic' }}>
+                <Text style={{ fontSize: 13, color: '#5A7A75', textAlign: 'center', marginTop: 10, fontStyle: 'italic' }}>
                   Tip: Small steps add up—start with your first meal today!
                 </Text>
               </>
             ) : (
-              <Text style={{ fontSize: 15, color: '#B2A77A', textAlign: 'center', fontWeight: '500', marginTop: 2, letterSpacing: 0.1 }}>
+              <Text style={{ fontSize: 15, color: '#5A7A75', textAlign: 'center', fontWeight: '500', marginTop: 2, letterSpacing: 0.1 }}>
                 Looks like you skipped logging meals on this day.
               </Text>
             )}
@@ -606,14 +672,14 @@ export default function LogScreen() {
             <View style={styles.modalHeader}>
               <View style={styles.modalHeaderContent}>
                 <View style={styles.modalTitleContainer}>
-                  <MaterialIcons name="filter-list" size={24} color="#FF5A1F" />
+                  <MaterialIcons name="filter-list" size={24} color="#002B20" />
                   <Text style={styles.modalTitle}>Filter Meals</Text>
                 </View>
                 <TouchableOpacity 
                   onPress={closeFilterModal}
                   style={styles.closeButton}
                 >
-                  <MaterialIcons name="close" size={24} color="#524500" />
+                  <MaterialIcons name="close" size={24} color="#002B20" />
                 </TouchableOpacity>
               </View>
               <Text style={styles.modalSubtitle}>Choose what type of meals to display</Text>
@@ -632,7 +698,7 @@ export default function LogScreen() {
                   <MaterialIcons 
                     name="restaurant-menu" 
                     size={20} 
-                    color={tempSelectedFilter === 'all' ? '#FFFFFF' : '#FF5A1F'} 
+                    color={tempSelectedFilter === 'all' ? '#FFFFFF' : '#2A9D8F'} 
                   />
                   <Text style={[
                     styles.filterOptionText,
@@ -657,7 +723,7 @@ export default function LogScreen() {
                   <MaterialIcons 
                     name="analytics" 
                     size={20} 
-                    color={tempSelectedFilter === 'analysis' ? '#FFFFFF' : '#FF5A1F'} 
+                    color={tempSelectedFilter === 'analysis' ? '#FFFFFF' : '#2A9D8F'} 
                   />
                   <Text style={[
                     styles.filterOptionText,
@@ -682,7 +748,7 @@ export default function LogScreen() {
                   <MaterialIcons 
                     name="compare" 
                     size={20} 
-                    color={tempSelectedFilter === 'beforeafter' ? '#FFFFFF' : '#FF5A1F'} 
+                    color={tempSelectedFilter === 'beforeafter' ? '#FFFFFF' : '#2A9D8F'} 
                   />
                   <Text style={[
                     styles.filterOptionText,
@@ -707,7 +773,7 @@ export default function LogScreen() {
                   <MaterialIcons 
                     name="camera-alt" 
                     size={20} 
-                    color={tempSelectedFilter === 'meal-stitch' ? '#FFFFFF' : '#FF5A1F'} 
+                    color={tempSelectedFilter === 'meal-stitch' ? '#FFFFFF' : '#2A9D8F'} 
                   />
                   <Text style={[
                     styles.filterOptionText,
@@ -721,8 +787,8 @@ export default function LogScreen() {
                 </View>
               </TouchableOpacity>
               {/* Family Member filter section */}
-              <Text style={{ fontSize: 16, fontWeight: '700', color: '#524500', marginBottom: 4, marginTop: 16 }}>Family Members</Text>
-              <Text style={{ fontSize: 12, color: '#B2A77A', marginBottom: 8 }}>Select multiple family members including yourself</Text>
+              <Text style={{ fontSize: 16, fontWeight: '700', color: '#002B20', marginBottom: 4, marginTop: 16 }}>Family Members</Text>
+              <Text style={{ fontSize: 12, color: '#002B20', marginBottom: 8 }}>Select multiple family members including yourself</Text>
               <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{ flexDirection: 'row', marginBottom: 8 }}>
                 {/* 'Me' option */}
                 <TouchableOpacity
@@ -734,7 +800,7 @@ export default function LogScreen() {
                   onPress={() => handleFamilyMemberSelect(null)}
                 >
                   <View style={styles.filterOptionContent}>
-                    <Ionicons name="person" size={20} color={tempSelectedFamilyMembers.some(m => m.id === 'me') ? '#fff' : '#FF5A1F'} />
+                    <Ionicons name="person" size={20} color={tempSelectedFamilyMembers.some(m => m.id === 'me') ? '#fff' : '#2A9D8F'} />
                     <Text style={[
                       styles.filterOptionText,
                       tempSelectedFamilyMembers.some(m => m.id === 'me') && styles.filterOptionTextSelected
@@ -758,7 +824,7 @@ export default function LogScreen() {
                       onPress={() => handleFamilyMemberSelect(member)}
                     >
                       <View style={styles.filterOptionContent}>
-                        <Ionicons name="person" size={20} color={isSelected ? '#fff' : '#FF5A1F'} />
+                        <Ionicons name="person" size={20} color={isSelected ? '#fff' : '#2A9D8F'} />
                         <Text style={[
                           styles.filterOptionText,
                           isSelected && styles.filterOptionTextSelected
@@ -792,7 +858,7 @@ export default function LogScreen() {
 const styles = StyleSheet.create({
   screen: { 
     flex: 1, 
-    backgroundColor: '#FCF7F2'
+    backgroundColor: '#FFFFFF'
   },
   modalOverlay: {
     flex: 1,
@@ -813,14 +879,14 @@ const styles = StyleSheet.create({
     elevation: 10,
   },
   modalHeader: {
-    backgroundColor: '#FFF6ED',
+    backgroundColor: '#2A9D8F',
     borderTopLeftRadius: 24,
     borderTopRightRadius: 24,
     paddingHorizontal: 24,
     paddingTop: 20,
     paddingBottom: 16,
     borderBottomWidth: 1,
-    borderBottomColor: '#FFE5D0',
+    borderBottomColor: '#F0F0F0',
   },
   modalHeaderContent: {
     flexDirection: 'row',
@@ -832,17 +898,18 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 8,
+    
   },
   modalTitle: {
     fontSize: 20,
     fontWeight: '700',
-    color: '#524500',
+    color: '#002B20',
   },
   closeButton: {
     width: 32,
     height: 32,
     borderRadius: 16,
-    backgroundColor: '#FFF',
+    backgroundColor: '#F0F0F0',
     alignItems: 'center',
     justifyContent: 'center',
     shadowColor: '#000',
@@ -853,7 +920,7 @@ const styles = StyleSheet.create({
   },
   modalSubtitle: {
     fontSize: 14,
-    color: '#B2A77A',
+    color: '#002B20',
     fontWeight: '500',
   },
   filterOptions: {
@@ -865,7 +932,7 @@ const styles = StyleSheet.create({
     paddingVertical: 16,
     paddingHorizontal: 20,
     borderRadius: 16,
-    backgroundColor: '#F8F9FA',
+    backgroundColor: '#F0F0F0',
     borderWidth: 1.5,
     borderColor: '#E9ECEF',
     shadowColor: '#000',
@@ -875,9 +942,9 @@ const styles = StyleSheet.create({
     elevation: 1,
   },
   filterOptionSelected: {
-    backgroundColor: '#FF5A1F',
-    borderColor: '#FF5A1F',
-    shadowColor: '#FF5A1F',
+    backgroundColor: '#2A9D8F',
+    borderColor: '#2A9D8F',
+    shadowColor: '#2A9D8F',
     shadowOpacity: 0.2,
   },
   filterOptionContent: {
@@ -888,7 +955,7 @@ const styles = StyleSheet.create({
   filterOptionText: {
     fontSize: 16,
     fontWeight: '600',
-    color: '#524500',
+    color: '#002B20',
     flex: 1,
     marginLeft: 12,
   },
@@ -897,13 +964,13 @@ const styles = StyleSheet.create({
     fontWeight: '700',
   },
   applyButton: {
-    backgroundColor: '#FF5A1F',
+    backgroundColor: '#2A9D8F',
     marginHorizontal: 24,
     marginBottom: 24,
     paddingVertical: 16,
     borderRadius: 16,
     alignItems: 'center',
-    shadowColor: '#FF5A1F',
+    shadowColor: '#2A9D8F',
     shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.3,
     shadowRadius: 8,
@@ -925,5 +992,21 @@ const styles = StyleSheet.create({
     color: 'white',
     fontSize: 12,
     fontWeight: '600',
+  },
+  clearFilterButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FFF6ED',
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: '#FFE5D0',
+  },
+  clearFilterText: {
+    color: '#FF5A1F',
+    fontSize: 14,
+    fontWeight: '600',
+    marginLeft: 4,
   },
 }); 

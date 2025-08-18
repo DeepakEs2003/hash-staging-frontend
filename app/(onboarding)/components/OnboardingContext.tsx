@@ -3,6 +3,7 @@ import React, { createContext, useContext, useState, ReactNode } from 'react';
 interface OnboardingData {
   firstName: string;
   lastName: string;
+  phoneNumber: string;
   gender: string;
   day: number;
   month: number;
@@ -18,8 +19,10 @@ interface OnboardingData {
   custom_goal: string;
   custom_note: string;
   MedicationTracking: string;
+  onboardingChoice: 'form' | 'llm-chat' | null;
   setFirstName: (name: string) => void;
   setLastName: (name: string) => void;
+  setPhoneNumber: (phone: string) => void;
   setGender: (gender: string) => void;
   setDay: (day: number) => void;
   setMonth: (month: number) => void;
@@ -35,6 +38,7 @@ interface OnboardingData {
   setCustomGoal: (goal: string) => void;
   setCustomNote: (note: string) => void;
   setMedicationTracking: (val: string) => void;
+  setOnboardingChoice: (choice: 'form' | 'llm-chat' | null) => void;
 }
 
 const OnboardingContext = createContext<OnboardingData | undefined>(undefined);
@@ -50,6 +54,7 @@ export const useOnboarding = () => {
 export const OnboardingProvider = ({ children }: { children: ReactNode }) => {
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
+  const [phoneNumber, setPhoneNumber] = useState('');
   const [gender, setGender] = useState('');
   const [day, setDay] = useState(1);
   const [month, setMonth] = useState(0);
@@ -65,9 +70,10 @@ export const OnboardingProvider = ({ children }: { children: ReactNode }) => {
   const [custom_goal, setCustomGoal] = useState('');
   const [custom_note, setCustomNote] = useState('');
   const [MedicationTracking, setMedicationTracking] = useState('');
+  const [onboardingChoice, setOnboardingChoice] = useState<'form' | 'llm-chat' | null>(null);
 
   return (
-    <OnboardingContext.Provider value={{ firstName, lastName, gender, day, month, year, age, height_ft, height_inches, height_cm, weight_kg, weight_lb, activitylevel, nutrition_goal, custom_goal, custom_note, MedicationTracking, setFirstName, setLastName, setGender, setDay, setMonth, setYear, setAge, setHeightFt, setHeightInches, setHeightCm, setWeightKg, setWeightLb, setActivityLevel, setNutritionGoal, setCustomGoal, setCustomNote, setMedicationTracking }}>
+    <OnboardingContext.Provider value={{ firstName, lastName, phoneNumber, gender, day, month, year, age, height_ft, height_inches, height_cm, weight_kg, weight_lb, activitylevel, nutrition_goal, custom_goal, custom_note, MedicationTracking, onboardingChoice, setFirstName, setLastName, setPhoneNumber, setGender, setDay, setMonth, setYear, setAge, setHeightFt, setHeightInches, setHeightCm, setWeightKg, setWeightLb, setActivityLevel, setNutritionGoal, setCustomGoal, setCustomNote, setMedicationTracking, setOnboardingChoice }}>
       {children}
     </OnboardingContext.Provider>
   );

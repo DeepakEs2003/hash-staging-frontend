@@ -1,5 +1,5 @@
 import { useOAuth, useSignIn, useSignUp } from '@clerk/clerk-expo';
-import { AntDesign, FontAwesome } from '@expo/vector-icons';
+import { AntDesign, FontAwesome, Ionicons } from '@expo/vector-icons';
 import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useState } from 'react';
@@ -31,15 +31,24 @@ const scaleFont = (size: number) => {
 const useOAuthFlow = () => {
   const { startOAuthFlow } = useOAuth({ strategy: "oauth_google" });
   const { startOAuthFlow: startFacebookOAuthFlow } = useOAuth({ strategy: "oauth_facebook" });
+  const { startOAuthFlow: startAppleOAuthFlow } = useOAuth({ strategy: "oauth_apple" });
 
-  const onSelectAuth = async (strategy: 'oauth_google' | 'oauth_facebook') => {
+  const onSelectAuth = async (strategy: 'oauth_google' | 'oauth_facebook' | 'oauth_apple') => {
     try {
       console.log(`[OAuth] Starting ${strategy} flow...`);
       
-      const { createdSessionId, setActive } = strategy === 'oauth_google' 
-        ? await startOAuthFlow()
-        : await startFacebookOAuthFlow();
+      let result;
+      if (strategy === 'oauth_google') {
+        result = await startOAuthFlow();
+      } else if (strategy === 'oauth_facebook') {
+        result = await startFacebookOAuthFlow();
+      } else if (strategy === 'oauth_apple') {
+        result = await startAppleOAuthFlow();
+      } else {
+        throw new Error(`Unsupported OAuth strategy: ${strategy}`);
+      }
 
+      const { createdSessionId, setActive } = result;
       console.log(`[OAuth] Flow completed. Session ID: ${createdSessionId}`);
 
       if (createdSessionId && setActive) {
@@ -57,7 +66,29 @@ const useOAuthFlow = () => {
       }
     } catch (err: any) {
       console.error("OAuth error", err);
-      Alert.alert("Authentication Error", err.errors?.[0]?.message || "Failed to authenticate");
+      
+      // Handle specific OAuth errors
+      if (strategy === 'oauth_facebook') {
+        if (err.message?.includes('does not match one of the allowed values')) {
+          Alert.alert(
+            "Facebook Login Unavailable", 
+            "Facebook login is not configured yet. Please use Google login or email/password for now."
+          );
+        } else {
+          Alert.alert("Facebook Login Error", err.errors?.[0]?.message || "Failed to authenticate with Facebook");
+        }
+      } else if (strategy === 'oauth_apple') {
+        if (err.message?.includes('does not match one of the allowed values')) {
+          Alert.alert(
+            "Apple Login Unavailable", 
+            "Apple login is not configured yet. Please use Google login or email/password for now."
+          );
+        } else {
+          Alert.alert("Apple Login Error", err.errors?.[0]?.message || "Failed to authenticate with Apple");
+        }
+      } else {
+        Alert.alert("Authentication Error", err.errors?.[0]?.message || "Failed to authenticate");
+      }
     }
   };
 
@@ -194,25 +225,21 @@ export default function LoginScreen(props?: LoginScreenProps) {
         console.log('[OAuth] Starting Facebook OAuth...');
         await onSelectAuth('oauth_facebook');
         console.log('[OAuth] Facebook OAuth completed');
-      } else if (strategy === 'oauth_email') {
-        // Handle magic link authentication
-        if (!signIn) return;
-        
-        const signInResult = await signIn.create({
-          identifier: email,
-          strategy: 'email_code',
-        });
-
-        if (signInResult.status === 'needs_first_factor') {
-          Alert.alert(
-            "Magic Link Sent", 
-            "Please check your email for a magic link to sign in."
-          );
-        }
+      } else if (strategy === 'oauth_apple') {
+        console.log('[OAuth] Starting Apple OAuth...');
+        await onSelectAuth('oauth_apple');
+        console.log('[OAuth] Apple OAuth completed');
+      } else {
+        console.error(`Unsupported OAuth strategy: ${strategy}`);
+        setError('Unsupported authentication method');
       }
     } catch (err: any) {
       console.error("OAuth error", err);
-      setError(err.errors?.[0]?.message || "OAuth authentication failed");
+      // The error handling is now done in the useOAuthFlow hook
+      // This catch block is mainly for unexpected errors
+      if (!err.message?.includes('does not match one of the allowed values')) {
+        setError(err.errors?.[0]?.message || "OAuth authentication failed");
+      }
     } finally {
       setLoading(false);
     }
@@ -386,10 +413,10 @@ export default function LoginScreen(props?: LoginScreenProps) {
               </TouchableOpacity>
               <TouchableOpacity 
                 style={styles.socialButton} 
-                onPress={() => handleOAuthPress('oauth_email')} 
+                onPress={() => handleOAuthPress('oauth_apple')} 
                 disabled={loading}
               >
-                <AntDesign name="mail" size={24} color="#333" />
+                <Ionicons name="logo-apple" size={24} color="#000000" />
               </TouchableOpacity>
             </View>
           </View>
@@ -491,7 +518,7 @@ const styles = StyleSheet.create({
     fontWeight: '500',
   },
   primaryButton: {
-    backgroundColor: '#FF4B2B',
+    backgroundColor: '#2A9D8F',
     height: 48,
     borderRadius: 12,
     justifyContent: 'center',
@@ -568,7 +595,7 @@ const styles = StyleSheet.create({
   },
   linkText: {
     fontSize: scaleFont(13),
-    color: '#FF4B2B',
+    color: '#2A9D8F',
     fontWeight: '500',
   },
   forgotPasswordButton: {
@@ -579,7 +606,7 @@ const styles = StyleSheet.create({
   },
   forgotPasswordText: {
     fontSize: scaleFont(14),
-    color: '#FF4B2B',
+    color: '#2A9D8F',
     fontWeight: '500',
   },
 }); 

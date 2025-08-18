@@ -138,7 +138,7 @@ export default function SettingsScreen() {
   // Helper function to get display name
   const getDisplayName = () => {
     if (loading) {
-      return <ActivityIndicator size="small" color="#B6A16A" />;
+      return <ActivityIndicator size="small" color="#2A9D8F" />;
     }
     
     if (onboardingData?.screen1?.FirstName || onboardingData?.screen1?.LastName) {
@@ -152,10 +152,19 @@ export default function SettingsScreen() {
     return 'Not Found';
   };
 
+  // Debug: Log onboarding data
+  useEffect(() => {
+    if (onboardingData) {
+      console.log('[Settings] Onboarding data received:', onboardingData);
+      console.log('[Settings] Phone number from DB:', onboardingData.screen1?.PhoneNumber);
+      console.log('[Settings] Full screen1 data:', onboardingData.screen1);
+    }
+  }, [onboardingData]);
+
   // Helper function to get nutrition goal
   const getNutritionGoal = () => {
     if (loading) {
-      return <ActivityIndicator size="small" color="#B6A16A" />;
+      return <ActivityIndicator size="small" color="#2A9D8F" />;
     }
     
     if (onboardingData?.screen6?.custom_goal?.toLowerCase() === 'yes' && onboardingData?.screen6?.custom_note) {
@@ -172,7 +181,7 @@ export default function SettingsScreen() {
   // Helper function to get height
   const getHeight = () => {
     if (loading) {
-      return <ActivityIndicator size="small" color="#B6A16A" />;
+      return <ActivityIndicator size="small" color="#2A9D8F" />;
     }
     
     if (onboardingData?.screen4 && onboardingData.screen4.height_ft && onboardingData.screen4.height_inches) {
@@ -189,7 +198,7 @@ export default function SettingsScreen() {
   // Helper function to get weight
   const getWeight = () => {
     if (loading) {
-      return <ActivityIndicator size="small" color="#B6A16A" />;
+      return <ActivityIndicator size="small" color="#2A9D8F" />;
     }
     
     if (onboardingData?.screen4 && onboardingData.screen4.weight_kg) {
@@ -206,7 +215,7 @@ export default function SettingsScreen() {
   // Helper function to get age
   const getAge = () => {
     if (loading) {
-      return <ActivityIndicator size="small" color="#B6A16A" />;
+      return <ActivityIndicator size="small" color="#2A9D8F" />;
     }
     
     if (onboardingData?.screen3?.age) {
@@ -214,6 +223,33 @@ export default function SettingsScreen() {
     }
     
     return 'N/A';
+  };
+
+  // Helper function to get phone number
+  const getPhoneNumber = () => {
+    console.log('[Settings] getPhoneNumber called');
+    console.log('[Settings] loading:', loading);
+    console.log('[Settings] onboardingData:', onboardingData);
+    console.log('[Settings] onboardingData?.screen1:', onboardingData?.screen1);
+    console.log('[Settings] onboardingData?.screen1?.PhoneNumber:', onboardingData?.screen1?.PhoneNumber);
+    
+    if (loading) {
+      console.log('[Settings] Returning loading indicator');
+      return <ActivityIndicator size="small" color="#2A9D8F" />;
+    }
+    
+    if (onboardingData?.screen1?.PhoneNumber) {
+      console.log('[Settings] Returning DB phone:', onboardingData.screen1.PhoneNumber);
+      return onboardingData.screen1.PhoneNumber;
+    }
+    
+    if (user?.phoneNumbers?.[0]?.phoneNumber) {
+      console.log('[Settings] Returning Clerk phone:', user.phoneNumbers[0].phoneNumber);
+      return user.phoneNumbers[0].phoneNumber;
+    }
+    
+    console.log('[Settings] Returning empty string');
+    return '';
   };
 
   return (
@@ -228,15 +264,15 @@ export default function SettingsScreen() {
           <RefreshControl
             refreshing={refreshing}
             onRefresh={onRefresh}
-            colors={['#FF5A1F']}
-            tintColor="#FF5A1F"
+            colors={['#2A9D8F']}
+            tintColor="#2A9D8F"
           />
         }
       >
         {/* Loading indicator */}
         {loading && !refreshing && (
           <View style={styles.loadingIndicator}>
-            <ActivityIndicator size="small" color="#FF5A1F" />
+            <ActivityIndicator size="small" color="#2A9D8F" />
             <Text style={styles.loadingText}>Loading your profile data...</Text>
           </View>
         )}
@@ -244,25 +280,35 @@ export default function SettingsScreen() {
         {/* Profile Card (scrolls with content) */}
         <View style={styles.profileCard}>
           <View style={styles.profileRow}>
-            <Image
-              source={{ uri: user?.imageUrl }}
-              style={styles.profileAvatar}
-            />
+            <TouchableOpacity 
+              style={styles.profileImageContainer}
+              onPress={() => setShowProfileEdit(true)}
+              activeOpacity={0.7}
+            >
+              <Image
+                source={{ uri: user?.imageUrl }}
+                style={styles.profileAvatar}
+              />
+            </TouchableOpacity>
             <View style={styles.profileInfo}>
               <Text style={styles.profileName}>
                 {getDisplayName()}
               </Text>
-              <Text style={styles.profilePhone}>{user?.phoneNumbers?.[0]?.phoneNumber || '+9877785634'}</Text>
+              <Text style={styles.profilePhone}>
+                {getPhoneNumber()}
+              </Text>
+             
             </View>
             <TouchableOpacity 
               style={styles.profileEditBtn}
               onPress={() => setShowProfileEdit(true)}
+              activeOpacity={0.7}
             >
-              <MaterialIcons name="edit" size={22} color="#B6A16A" />
+              <MaterialIcons name="edit" size={22} color="#2A9D8F" />
             </TouchableOpacity>
           </View>
           <View style={styles.goalCard}>
-            <Ionicons name="medal-outline" size={22} color="#B6A16A" style={{ marginRight: 8 }} />
+            <Ionicons name="medal-outline" size={22} color="#2A9D8F" style={{ marginRight: 8 }} />
             <View>
               <Text style={styles.goalTitle}>
                 {getNutritionGoal()}
@@ -272,19 +318,19 @@ export default function SettingsScreen() {
           </View>
           <View style={styles.chipRow}>
             <View style={styles.chip}>
-              <Ionicons name="resize-outline" size={16} color="#B6A16A" />
+              <Ionicons name="resize-outline" size={16} color="#2A9D8F" />
               <Text style={styles.chipText}>
                 {getHeight()}
               </Text>
             </View>
             <View style={styles.chip}>
-              <Ionicons name="barbell-outline" size={16} color="#B6A16A" />
+              <Ionicons name="barbell-outline" size={16} color="#2A9D8F" />
               <Text style={styles.chipText}>
                 {getWeight()}
               </Text>
             </View>
             <View style={styles.chip}>
-              <Ionicons name="calendar-outline" size={16} color="#B6A16A" />
+              <Ionicons name="calendar-outline" size={16} color="#2A9D8F" />
               <Text style={styles.chipText}>
                 {getAge()}
               </Text>
@@ -299,7 +345,7 @@ export default function SettingsScreen() {
             disabled={isSigningOut}
           >
             <View style={styles.settingContent}>
-              <Ionicons name="log-out-outline" size={24} color="#FF5A1F" />
+              <Ionicons name="log-out-outline" size={24} color="#2A9D8F" />
               <View style={styles.settingText}>
                 <Text style={styles.settingLabel}>Sign Out</Text>
                 <Text style={styles.settingDescription}>
@@ -337,7 +383,7 @@ export default function SettingsScreen() {
           <Text style={styles.sectionTitle}>App</Text>
           <TouchableOpacity style={styles.settingItem}>
             <View style={styles.settingContent}>
-              <Ionicons name="information-circle-outline" size={24} color="#FF5A1F" />
+              <Ionicons name="information-circle-outline" size={24} color="#2A9D8F" />
               <View style={styles.settingText}>
                 <Text style={styles.settingLabel}>About</Text>
                 <Text style={styles.settingDescription}>
@@ -353,7 +399,7 @@ export default function SettingsScreen() {
           </TouchableOpacity>
           <TouchableOpacity style={styles.settingItem}>
             <View style={styles.settingContent}>
-              <Ionicons name="shield-checkmark-outline" size={24} color="#FF5A1F" />
+              <Ionicons name="shield-checkmark-outline" size={24} color="#2A9D8F" />
               <View style={styles.settingText}>
                 <Text style={styles.settingLabel}>Privacy Policy</Text>
                 <Text style={styles.settingDescription}>
@@ -369,7 +415,7 @@ export default function SettingsScreen() {
           </TouchableOpacity>
           <TouchableOpacity style={styles.settingItem}>
             <View style={styles.settingContent}>
-              <Ionicons name="document-text-outline" size={24} color="#FF5A1F" />
+              <Ionicons name="document-text-outline" size={24} color="#2A9D8F" />
               <View style={styles.settingText}>
                 <Text style={styles.settingLabel}>Terms of Service</Text>
                 <Text style={styles.settingDescription}>
@@ -395,7 +441,7 @@ export default function SettingsScreen() {
         cancelText="Cancel"
         onConfirm={handleSignOut}
         onCancel={() => setShowSignOutDialog(false)}
-        confirmType="default"
+        confirmType="danger"
       />
 
       <ConfirmationDialog
@@ -422,10 +468,10 @@ export default function SettingsScreen() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#FCF7F2',
+    backgroundColor: '#FFFFFF',
   },
   profileCard: {
-    backgroundColor: '#fff',
+    backgroundColor: '#FFFEFD',
     borderRadius: 15,
     padding: 20,
     marginHorizontal: 20,
@@ -438,17 +484,21 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.05,
     shadowRadius: 4,
     elevation: 3,
+    borderWidth: 1,
+    borderColor: '#F2F2F2',
   },
   profileRow: {
     flexDirection: 'row',
     alignItems: 'center',
     marginBottom: 15,
   },
+  profileImageContainer: {
+    marginRight: 15,
+  },
   profileAvatar: {
     width: 60,
     height: 60,
     borderRadius: 30,
-    marginRight: 15,
   },
   profileInfo: {
     flex: 1,
@@ -469,7 +519,7 @@ const styles = StyleSheet.create({
   goalCard: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#fdf6e3',
+    backgroundColor: '#E8F4F1',
     borderRadius: 10,
     paddingVertical: 10,
     paddingHorizontal: 15,
@@ -493,7 +543,7 @@ const styles = StyleSheet.create({
   chip: {
     flexDirection: 'row',
     alignItems: 'center',
-    backgroundColor: '#fdf6e3',
+    backgroundColor: '#E8F4F1',
     borderRadius: 20,
     paddingVertical: 8,
     paddingHorizontal: 15,
@@ -520,7 +570,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'space-between',
-    backgroundColor: '#fff',
+  
     paddingVertical: 16,
     paddingHorizontal: 16,
     borderRadius: 12,
@@ -533,11 +583,15 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.05,
     shadowRadius: 2,
     elevation: 2,
+    borderWidth: 1,
+    borderColor: '#F2F2F2',
+    backgroundColor: '#FFFEFD',
   },
   settingContent: {
     flexDirection: 'row',
     alignItems: 'center',
     flex: 1,
+    
   },
   settingText: {
     marginLeft: 12,
@@ -558,7 +612,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
     paddingVertical: 20,
-    backgroundColor: '#FFF3E0',
+    backgroundColor: '#F0F0F0',
     marginHorizontal: 20,
     marginTop: 20,
     borderRadius: 12,
@@ -574,7 +628,7 @@ const styles = StyleSheet.create({
     left: 0,
     right: 0,
     bottom: 0,
-    backgroundColor: '#FCF7F2',
+    backgroundColor: '#F0F0F0',
     zIndex: 1000,
   },
 }); 

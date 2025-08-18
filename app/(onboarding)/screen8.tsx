@@ -201,17 +201,17 @@ export default function OnboardingScreen8() {
 
   const getRelationshipColor = (relationship: string) => {
     switch (relationship.toLowerCase()) {
-      case 'spouse': return '#FF6B9D';
-      case 'daughter': return '#FF9F43';
-      case 'son': return '#54A0FF';
-      case 'father': return '#5F27CD';
-      case 'mother': return '#FF6B6B';
-      case 'sister': return '#FF9F43';
-      case 'brother': return '#54A0FF';
-      case 'partner': return '#FF6B9D';
-      case 'friend': return '#10AC84';
-      case 'custom': return '#FF5A1F';
-      default: return '#FF5A1F';
+      case 'spouse': return '#2A9D8F';
+      case 'daughter': return '#2A9D8F';
+      case 'son': return '#2A9D8F';
+      case 'father': return '#2A9D8F';
+      case 'mother': return '#2A9D8F';
+      case 'sister': return '#2A9D8F';
+      case 'brother': return '#2A9D8F';
+      case 'partner': return '#2A9D8F';
+      case 'friend': return '#2A9D8F';
+      case 'custom': return '#2A9D8F';
+      default: return '#2A9D8F';
     }
   };
 
@@ -230,7 +230,7 @@ export default function OnboardingScreen8() {
         {/* Hero Section */}
         <View style={styles.heroSection}>
           <View style={styles.heroIcon}>
-            <Ionicons name="people-circle" size={40} color="#FF5A1F" />
+            <Ionicons name="people-circle" size={40} color="#2A9D8F" />
           </View>
           <Text style={styles.heroTitle}>Family Nutrition</Text>
           <Text style={styles.heroSubtitle}>
@@ -261,7 +261,7 @@ export default function OnboardingScreen8() {
                       onPress={() => handleRemoveMember(member.id)}
                       style={styles.removeButton}
                     >
-                      <Ionicons name="close-circle" size={18} color="#FF5A1F" />
+                      <Ionicons name="close-circle" size={18} color="#2A9D8F" />
                     </TouchableOpacity>
                   </View>
                   
@@ -272,7 +272,7 @@ export default function OnboardingScreen8() {
                   
                   {member.age && (
                     <View style={styles.memberDetail}>
-                      <Ionicons name="calendar" size={14} color="#7D7562" />
+                      <Ionicons name="calendar" size={14} color="#002B20" />
                       <Text style={styles.memberDetailText}>{member.age} years</Text>
                     </View>
                   )}
@@ -313,7 +313,7 @@ export default function OnboardingScreen8() {
                     });
                   }}
                 >
-                  <Ionicons name="close" size={24} color="#7D7562" />
+                  <Ionicons name="close" size={24} color="#002B20" />
                 </TouchableOpacity>
               </View>
               
@@ -322,7 +322,7 @@ export default function OnboardingScreen8() {
                 <TextInput
                   style={styles.input}
                   placeholder="Enter name"
-                  placeholderTextColor="#7D7562"
+                  placeholderTextColor="#002B20"
                   value={newMember.name}
                   onChangeText={(text) => setNewMember(prev => ({ ...prev, name: text }))}
                 />
@@ -337,7 +337,7 @@ export default function OnboardingScreen8() {
                   <Text style={[styles.relationshipText, !newMember.relationship && styles.placeholderText]}>
                     {newMember.relationship || 'Select relationship'}
                   </Text>
-                  <Ionicons name="chevron-down" size={20} color="#524500" />
+                  <Ionicons name="chevron-down" size={20} color="#002B20" />
                 </TouchableOpacity>
               </View>
               
@@ -347,7 +347,7 @@ export default function OnboardingScreen8() {
                   <TextInput
                     style={styles.input}
                     placeholder="Age"
-                    placeholderTextColor="#7D7562"
+                    placeholderTextColor="#002B20"
                     value={newMember.age}
                     onChangeText={(text) => setNewMember(prev => ({ ...prev, age: text }))}
                     keyboardType="numeric"
@@ -381,7 +381,7 @@ export default function OnboardingScreen8() {
                   onPress={() => setShowRelationshipPicker(false)}
                   style={styles.closeButton}
                 >
-                  <Ionicons name="close" size={24} color="#7D7562" />
+                  <Ionicons name="close" size={24} color="#002B20" />
                 </TouchableOpacity>
               </View>
               
@@ -410,7 +410,7 @@ export default function OnboardingScreen8() {
                       </View>
                       <Text style={styles.modalOptionText}>{option}</Text>
                     </View>
-                    <Ionicons name="chevron-forward" size={16} color="#7D7562" />
+                    <Ionicons name="chevron-forward" size={16} color="#002B20" />
                   </TouchableOpacity>
                 ))}
               </ScrollView>
@@ -436,7 +436,7 @@ export default function OnboardingScreen8() {
                   }}
                   style={styles.closeButton}
                 >
-                  <Ionicons name="close" size={24} color="#7D7562" />
+                  <Ionicons name="close" size={24} color="#002B20" />
                 </TouchableOpacity>
               </View>
               
@@ -445,7 +445,7 @@ export default function OnboardingScreen8() {
                 <TextInput
                   style={styles.customModalInput}
                   placeholder="e.g., Best friend, Co-worker, Mentor"
-                  placeholderTextColor="#7D7562"
+                  placeholderTextColor="#002B20"
                   value={newMember.relationship}
                   onChangeText={(text) => setNewMember(prev => ({ ...prev, relationship: text }))}
                   autoFocus={true}
@@ -490,7 +490,7 @@ const styles = StyleSheet.create({
   heroSection: {
     alignItems: 'center',
     paddingVertical: 20,
-    backgroundColor: '#F5F5DC',
+    backgroundColor: '#F0F0F0',
     borderRadius: 20,
     paddingHorizontal: 24,
   },
@@ -512,6 +512,7 @@ const styles = StyleSheet.create({
   },
   membersSection: {
     width: '100%',
+    marginTop: 20,
   },
   sectionHeader: {
     flexDirection: 'row',
@@ -598,14 +599,14 @@ const styles = StyleSheet.create({
   },
   restrictionText: {
     fontSize: 10,
-    color: '#FF5A1F',
+    color: '#2A9D8F',
     fontWeight: '500',
   },
   addCard: {
-    backgroundColor: '#F5F5DC',
+    backgroundColor: '#F0F0F0',
     borderRadius: 16,
     borderWidth: 2,
-    borderColor: '#FF5A1F',
+    borderColor: '#2A9D8F',
     borderStyle: 'dashed',
     padding: 24,
   },
@@ -617,7 +618,7 @@ const styles = StyleSheet.create({
     width: 48,
     height: 48,
     borderRadius: 24,
-    backgroundColor: '#FF5A1F',
+    backgroundColor: '#2A9D8F',
     justifyContent: 'center',
     alignItems: 'center',
   },
@@ -855,13 +856,13 @@ const styles = StyleSheet.create({
     marginBottom: 12,
   },
   customModalInput: {
-    backgroundColor: '#F8F9FA',
-    borderRadius: 12,
-    padding: 16,
-    fontSize: 16,
-    color: '#524500',
+    backgroundColor: '#F0F0F0',
     borderWidth: 1,
-    borderColor: '#E9ECEF',
+    borderColor: '#F0F0F0',
+    borderRadius: 8,
+    padding: 12,
+    fontSize: 16,
+    color: '#002B20',
     marginBottom: 20,
   },
   customModalButtons: {
