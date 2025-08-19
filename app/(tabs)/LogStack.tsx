@@ -45,6 +45,7 @@ function ImageAnalysisWrapper() {
       analysisResult={route.params.analysisResult}
       images={route.params.images}
       onBack={() => navigation.goBack()}
+      isFromLog={true} // Indicate this is opened from Log screen
       onEdit={route.params.isFromMultiItem ? undefined : (newDishName) => {
         console.log('🔄 ImageAnalysisScreen - Edit button pressed in LogStack');
         console.log('🔄 New dish name:', newDishName);

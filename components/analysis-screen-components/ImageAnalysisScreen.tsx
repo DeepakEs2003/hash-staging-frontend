@@ -18,6 +18,7 @@ interface ImageAnalysisScreenProps {
   onEdit?: (newDishName?: string) => void;
   onIngredientsUpdate?: (newAnalysisResult: any) => void; // New prop for ingredients analysis updates
   isLoading?: boolean; // Add loading state
+  isFromLog?: boolean; // New prop to indicate if opened from Log screen
 }
 
 const COLORS = {
@@ -188,7 +189,7 @@ function getFirstNumber(value: string | number | undefined): string {
   return match ? match[1] : value;
 }
 
-const ImageAnalysisScreen: React.FC<ImageAnalysisScreenProps> = ({ imageUri, analysisResult, images, onBack, onCloseModal, onEdit, onIngredientsUpdate, isLoading }) => {
+const ImageAnalysisScreen: React.FC<ImageAnalysisScreenProps> = ({ imageUri, analysisResult, images, onBack, onCloseModal, onEdit, onIngredientsUpdate, isLoading, isFromLog }) => {
   const [selectedTab, setSelectedTab] = useState<'Nutrition' | 'Insights'>('Nutrition');
   const [showScoreInfo, setShowScoreInfo] = useState(false);
   const [categoryExpanded, setCategoryExpanded] = useState(false);
@@ -481,6 +482,25 @@ const ImageAnalysisScreen: React.FC<ImageAnalysisScreenProps> = ({ imageUri, ana
   const circumference = 2 * Math.PI * radius;
   const gap = circumference * 0.10;
 
+  // Get confidence ring color based on health category
+  const getConfidenceRingColor = (): string => {
+    switch (category?.toLowerCase()) {
+      case 'clearly healthy':
+        return COLORS.healthy; // #1DB954
+      case 'clearly unhealthy':
+        return COLORS.danger; // #FF5A5F
+      case 'borderline':
+        return '#FFD600'; // Yellow
+      case 'mixed':
+        return '#FFA500'; // Orange
+      case 'unknown':
+      default:
+        return COLORS.primary; // #FF5A1F (current orange)
+    }
+  };
+
+  const confidenceRingColor = getConfidenceRingColor();
+
   return (
     <View style={{ flex: 1 }}>
       {/* Loading Overlay */}
@@ -535,10 +555,11 @@ const ImageAnalysisScreen: React.FC<ImageAnalysisScreenProps> = ({ imageUri, ana
         transparent={true}
         animationType="fade"
         onRequestClose={() => setShowNoFoodModal(false)}
+        statusBarTranslucent={true}
       >
         <View style={{
           flex: 1,
-          backgroundColor: 'rgba(0,0,0,0.5)',
+          backgroundColor: 'rgba(0,0,0,0.6)',
           justifyContent: 'center',
           alignItems: 'center',
           paddingHorizontal: 20,
@@ -588,7 +609,10 @@ const ImageAnalysisScreen: React.FC<ImageAnalysisScreenProps> = ({ imageUri, ana
               lineHeight: 24,
               marginBottom: 32,
             }}>
-              We couldn't identify any food items in your image. Please upload a clear photo of your meal for nutritional analysis.
+              {isFromLog 
+                ? "This analysis couldn't identify any food items in the image. The photo may have been unclear or didn't contain recognizable food."
+                : "We couldn't identify any food items in your image. Please upload a clear photo of your meal for nutritional analysis."
+              }
             </Text>
             
             {/* Tips */}
@@ -620,66 +644,99 @@ const ImageAnalysisScreen: React.FC<ImageAnalysisScreenProps> = ({ imageUri, ana
             </View>
             
             {/* Buttons */}
-            <View style={{ flexDirection: 'row', gap: 12, width: '100%' }}>
+            {isFromLog ? (
+              // Single button for Log context
               <TouchableOpacity
                 onPress={() => {
-                  console.log('🔄 ImageAnalysisScreen - OK button pressed');
+                  console.log('🔄 ImageAnalysisScreen - Go Back button pressed from Log');
+                  // Close modal first for smooth transition
                   setShowNoFoodModal(false);
-                  // For OK button, we want to close the modal completely
-                  if (onCloseModal) {
-                    console.log('🔄 ImageAnalysisScreen - OK button: Calling onCloseModal');
-                    onCloseModal();
-                  } else {
-                    console.log('🔄 ImageAnalysisScreen - OK button: No onCloseModal function available');
-                  }
+                  
+                  // Add a small delay for smooth modal fade out, then navigate back
+                  setTimeout(() => {
+                    if (onBack) {
+                      onBack();
+                    }
+                  }, 200); // 200ms delay for smooth modal fade out
                 }}
                 style={{
-                  flex: 1,
-                  backgroundColor: '#F8F9FA',
+                  backgroundColor: COLORS.primary,
                   borderRadius: 12,
                   paddingVertical: 16,
                   alignItems: 'center',
+                  width: '100%',
                 }}
-              >
-                <Text style={{
-                  fontSize: 16,
-                  fontWeight: '600',
-                  color: COLORS.textSecondary,
-                }}>
-                  OK
-                </Text>
-              </TouchableOpacity>
-              
-              <TouchableOpacity
-                onPress={() => {
-                  console.log('🔄 ImageAnalysisScreen - Try Again button pressed');
-                  setShowNoFoodModal(false);
-                  // For Try Again button, we want to reset the state to show camera interface
-                  if (onBack) {
-                    console.log('🔄 ImageAnalysisScreen - Try Again: Calling onBack to reset state');
-                    onBack();
-                    console.log('🔄 ImageAnalysisScreen - Try Again: onBack called successfully');
-                  } else {
-                    console.log('🔄 ImageAnalysisScreen - Try Again: No onBack function available');
-                  }
-                }}
-                style={{
-                  flex: 1,
-                  backgroundColor: '#2A9D8F',
-                  borderRadius: 12,
-                  paddingVertical: 16,
-                  alignItems: 'center',
-                }}
+                activeOpacity={0.8}
               >
                 <Text style={{
                   fontSize: 16,
                   fontWeight: '600',
                   color: '#fff',
                 }}>
-                  Try Again
+                  Go Back
                 </Text>
               </TouchableOpacity>
-            </View>
+            ) : (
+              // Two buttons for camera context
+              <View style={{ flexDirection: 'row', gap: 12, width: '100%' }}>
+                <TouchableOpacity
+                  onPress={() => {
+                    console.log('🔄 ImageAnalysisScreen - OK button pressed');
+                    setShowNoFoodModal(false);
+                    if (onCloseModal) {
+                      console.log('🔄 ImageAnalysisScreen - OK button: Calling onCloseModal');
+                      onCloseModal();
+                    } else {
+                      console.log('🔄 ImageAnalysisScreen - OK button: No onCloseModal function available');
+                    }
+                  }}
+                  style={{
+                    flex: 1,
+                    backgroundColor: '#F8F9FA',
+                    borderRadius: 12,
+                    paddingVertical: 16,
+                    alignItems: 'center',
+                  }}
+                >
+                  <Text style={{
+                    fontSize: 16,
+                    fontWeight: '600',
+                    color: COLORS.textSecondary,
+                  }}>
+                    OK
+                  </Text>
+                </TouchableOpacity>
+                
+                <TouchableOpacity
+                  onPress={() => {
+                    console.log('🔄 ImageAnalysisScreen - Try Again button pressed');
+                    setShowNoFoodModal(false);
+                    if (onBack) {
+                      console.log('🔄 ImageAnalysisScreen - Try Again: Calling onBack to reset state');
+                      onBack();
+                      console.log('🔄 ImageAnalysisScreen - Try Again: onBack called successfully');
+                    } else {
+                      console.log('🔄 ImageAnalysisScreen - Try Again: No onBack function available');
+                    }
+                  }}
+                  style={{
+                    flex: 1,
+                    backgroundColor: '#2A9D8F',
+                    borderRadius: 12,
+                    paddingVertical: 16,
+                    alignItems: 'center',
+                  }}
+                >
+                  <Text style={{
+                    fontSize: 16,
+                    fontWeight: '600',
+                    color: '#fff',
+                  }}>
+                    Try Again
+                  </Text>
+                </TouchableOpacity>
+              </View>
+            )}
           </View>
         </View>
       </Modal>
@@ -776,6 +833,10 @@ const ImageAnalysisScreen: React.FC<ImageAnalysisScreenProps> = ({ imageUri, ana
           </View>
         </>
       )}
+      
+
+      
+
       
       {/* Only show the regular analysis UI if it's not a no food error */}
       {!isNoFoodError && (
@@ -997,12 +1058,12 @@ const ImageAnalysisScreen: React.FC<ImageAnalysisScreenProps> = ({ imageUri, ana
                       rotation="-90"
                       origin="44,44"
                     />
-                    {/* Progress circle (orange, with gap) */}
+                    {/* Progress circle (dynamic color based on category, with gap) */}
                     <Circle
                       cx={44}
                       cy={44}
                       r={radius}
-                      stroke={COLORS.primary}
+                      stroke={confidenceRingColor}
                       strokeWidth={stroke}
                       fill="none"
                       strokeDasharray={
@@ -1020,8 +1081,8 @@ const ImageAnalysisScreen: React.FC<ImageAnalysisScreenProps> = ({ imageUri, ana
                     <Text style={{
                       fontSize: 20,
                       fontWeight: 'bold',
-                      color: COLORS.primary,
-                      textShadowColor: COLORS.primary,
+                      color: confidenceRingColor,
+                      textShadowColor: confidenceRingColor,
                       textShadowOffset: { width: 0.5, height: 0.5 },
                       textShadowRadius: 1,
                     }}>
@@ -1029,8 +1090,8 @@ const ImageAnalysisScreen: React.FC<ImageAnalysisScreenProps> = ({ imageUri, ana
                       <Text style={{
                         fontSize: 14,
                         fontWeight: 'bold',
-                        color: COLORS.primary,
-                        textShadowColor: COLORS.primary,
+                        color: confidenceRingColor,
+                        textShadowColor: confidenceRingColor,
                         textShadowOffset: { width: 0.5, height: 0.5 },
                         textShadowRadius: 1,
                       }}>%</Text>

@@ -22,6 +22,7 @@ interface DateSelectorProps {
   onSelect: (index: number) => void;
   selectedDate?: Date; // Add selected date prop
   onDateSelect?: (date: Date) => void; // New callback for date selection
+  resetToToday?: boolean; // New prop to trigger reset to today
 }
 
 const CIRCLE_SIZE = 28;
@@ -31,10 +32,52 @@ const CIRCUMFERENCE = 2 * Math.PI * RADIUS;
 const SCREEN_WIDTH = Dimensions.get('window').width;
 const WEEK_WIDTH = SCREEN_WIDTH - 16; // Account for margins
 
-const DateSelector: React.FC<DateSelectorProps> = ({ days, onSelect, selectedDate, onDateSelect }) => {
+const DateSelector: React.FC<DateSelectorProps> = ({ days, onSelect, selectedDate, onDateSelect, resetToToday }) => {
   const [weeks, setWeeks] = useState<Week[]>([]);
   const [currentWeekIndex, setCurrentWeekIndex] = useState(0);
+  const [isInitialized, setIsInitialized] = useState(false);
+  const [shouldScrollToSelectedWeek, setShouldScrollToSelectedWeek] = useState(false);
   const scrollViewRef = useRef<ScrollView>(null);
+
+  // Helper functions
+  const getWeekStart = (date: Date): Date => {
+    const d = new Date(date);
+    const day = d.getDay();
+    const diff = d.getDate() - day + (day === 0 ? -6 : 1); // Adjust when day is Sunday
+    return new Date(d.setDate(diff));
+  };
+
+  const isSameDay = (date1: Date, date2: Date): boolean => {
+    return date1.getDate() === date2.getDate() &&
+           date1.getMonth() === date2.getMonth() &&
+           date1.getFullYear() === date2.getFullYear();
+  };
+
+  const getWeekLabel = (weekStart: Date): string => {
+    const weekEnd = new Date(weekStart);
+    weekEnd.setDate(weekEnd.getDate() + 6);
+    
+    return `${weekStart.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} - ${weekEnd.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`;
+  };
+
+  const isSameWeek = (date1: Date, date2: Date): boolean => {
+    const week1Start = getWeekStart(date1);
+    const week2Start = getWeekStart(date2);
+    return isSameDay(week1Start, week2Start);
+  };
+
+  const findWeekIndexForDate = (targetDate: Date, weeksArray: Week[]): number => {
+    for (let i = 0; i < weeksArray.length; i++) {
+      const week = weeksArray[i];
+      const weekEnd = new Date(week.weekStart);
+      weekEnd.setDate(weekEnd.getDate() + 6);
+      
+      if (targetDate >= week.weekStart && targetDate <= weekEnd) {
+        return i;
+      }
+    }
+    return 10; // Default to current week (index 10)
+  };
 
   // Generate weeks data
   useEffect(() => {
@@ -76,38 +119,59 @@ const DateSelector: React.FC<DateSelectorProps> = ({ days, onSelect, selectedDat
       }
       
       setWeeks(generatedWeeks);
-      setCurrentWeekIndex(10); // Current week is at index 10 (10 weeks back)
+      
+      // Set initial week index based on selected date or current week
+      const targetDate = selectedDate || today;
+      const weekIndex = findWeekIndexForDate(targetDate, generatedWeeks);
+      setCurrentWeekIndex(weekIndex);
+      
+      // Mark as initialized and trigger scroll if needed
+      if (!isInitialized) {
+        setIsInitialized(true);
+        setShouldScrollToSelectedWeek(true);
+      }
     };
     
     generateWeeks();
-  }, [selectedDate]);
+  }, [selectedDate, resetToToday]); // Add resetToToday to dependencies
 
-  // Helper functions
-  const getWeekStart = (date: Date): Date => {
-    const d = new Date(date);
-    const day = d.getDay();
-    const diff = d.getDate() - day + (day === 0 ? -6 : 1); // Adjust when day is Sunday
-    return new Date(d.setDate(diff));
-  };
+  // Handle scrolling to selected week
+  useEffect(() => {
+    if (weeks.length > 0 && shouldScrollToSelectedWeek) {
+      const targetDate = selectedDate || new Date();
+      const weekIndex = findWeekIndexForDate(targetDate, weeks);
+      
+      setTimeout(() => {
+        scrollToWeek(weekIndex);
+        setCurrentWeekIndex(weekIndex);
+        setShouldScrollToSelectedWeek(false);
+      }, 100);
+    }
+  }, [weeks, shouldScrollToSelectedWeek, selectedDate]);
 
-  const isSameDay = (date1: Date, date2: Date): boolean => {
-    return date1.getDate() === date2.getDate() &&
-           date1.getMonth() === date2.getMonth() &&
-           date1.getFullYear() === date2.getFullYear();
-  };
-
-  const getWeekLabel = (weekStart: Date): string => {
-    const weekEnd = new Date(weekStart);
-    weekEnd.setDate(weekEnd.getDate() + 6);
-    
-    return `${weekStart.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} - ${weekEnd.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}`;
-  };
-
-  const isSameWeek = (date1: Date, date2: Date): boolean => {
-    const week1Start = getWeekStart(date1);
-    const week2Start = getWeekStart(date2);
-    return isSameDay(week1Start, week2Start);
-  };
+  // Handle reset to today when resetToToday prop changes
+  useEffect(() => {
+    if (resetToToday && weeks.length > 0) {
+      const today = new Date();
+      const weekIndex = findWeekIndexForDate(today, weeks);
+      
+      // Update weeks to select today
+      const updatedWeeks = weeks.map((week, wIdx) => ({
+        ...week,
+        days: week.days.map((day) => ({
+          ...day,
+          isSelected: isSameDay(day.fullDate!, today),
+        })),
+      }));
+      
+      setWeeks(updatedWeeks);
+      setCurrentWeekIndex(weekIndex);
+      
+      setTimeout(() => {
+        scrollToWeek(weekIndex);
+      }, 100);
+    }
+  }, [resetToToday]);
 
   const handleDaySelect = (weekIndex: number, dayIndex: number) => {
     const day = weeks[weekIndex].days[dayIndex];
@@ -123,6 +187,9 @@ const DateSelector: React.FC<DateSelectorProps> = ({ days, onSelect, selectedDat
     }));
     
     setWeeks(updatedWeeks);
+    
+    // Update current week index to show the selected week
+    setCurrentWeekIndex(weekIndex);
     
     // Call both callbacks to ensure compatibility
     if (onDateSelect && day.fullDate) {

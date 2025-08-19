@@ -81,6 +81,7 @@ export default function LogScreen() {
   const [familyMembers, setFamilyMembers] = useState<FamilyMember[]>([]);
   const [selectedFamilyMembers, setSelectedFamilyMembers] = useState<FamilyMember[]>([{ id: 'me', name: 'Me', relationship: 'self' }]);
   const [tempSelectedFamilyMembers, setTempSelectedFamilyMembers] = useState<FamilyMember[]>([]);
+  const [resetToToday, setResetToToday] = useState<boolean>(false);
 
   useEffect(() => {
     // Update week if the day changes (e.g., at midnight)
@@ -309,6 +310,21 @@ export default function LogScreen() {
       setLastFocusTime(now);
       console.log('Log screen focused at:', now.toISOString());
       console.log('user email:', user?.primaryEmailAddress?.emailAddress);
+      
+      // Reset to today's date when tab is focused
+      const today = new Date();
+      const isDifferentDay = selectedDate.getDate() !== today.getDate() || 
+                           selectedDate.getMonth() !== today.getMonth() || 
+                           selectedDate.getFullYear() !== today.getFullYear();
+      
+      if (isDifferentDay) {
+        console.log('Resetting to today\'s date on tab focus');
+        setSelectedDate(today);
+        setResetToToday(true);
+        // Reset the flag after a short delay to prevent infinite loops
+        setTimeout(() => setResetToToday(false), 100);
+      }
+      
       // Refresh if user is available
       if (user?.primaryEmailAddress?.emailAddress) {
         console.log('Starting refresh on focus...');
@@ -320,7 +336,7 @@ export default function LogScreen() {
       } else {
         console.log('Skipping refresh on focus - user not available');
       }
-    }, [user?.primaryEmailAddress?.emailAddress, fetchDailyNutritionData, fetchMealHistory])
+    }, [user?.primaryEmailAddress?.emailAddress, fetchDailyNutritionData, fetchMealHistory, selectedDate])
   );
 
 
@@ -392,6 +408,29 @@ export default function LogScreen() {
     setSelectedDate(today);
     console.log('Initializing with today\'s date:', today.toISOString());
   }, []);
+
+  // Handle reset to today when resetToToday prop changes
+  useEffect(() => {
+    if (resetToToday) {
+      const today = new Date();
+      const dayOfWeek = today.getDay();
+      const diffToMonday = (dayOfWeek + 6) % 7;
+      const monday = new Date(today);
+      monday.setDate(today.getDate() - diffToMonday);
+      
+      // Calculate which day of the week today is
+      const todayDayOfWeek = today.getDay();
+      const adjustedTodayDayOfWeek = todayDayOfWeek === 0 ? 6 : todayDayOfWeek - 1; // Convert to Monday=0 format
+      
+      // Update the days array to select today
+      setDays(days.map((d, i) => ({ 
+        ...d, 
+        isSelected: i === adjustedTodayDayOfWeek 
+      })));
+      
+      console.log('Reset to today completed');
+    }
+  }, [resetToToday, days]);
 
   const openAddMeal = () => setShowAddMeal(true);
   const closeAddMeal = () => setShowAddMeal(false);
@@ -528,6 +567,7 @@ export default function LogScreen() {
           onSelect={handleSelectDay} 
           onDateSelect={handleDateSelect}
           selectedDate={selectedDate}
+          resetToToday={resetToToday}
         />
         <CaloricIntakeCard data={{ 
           ...caloricData, 

@@ -109,7 +109,7 @@ const MultiItemAnalysisScreen: React.FC<MultiItemAnalysisScreenProps> = ({ items
         ))}
         {/* Summary Card */}
         <TouchableOpacity
-          style={[styles.itemCard, { borderColor: '#FE3301', borderWidth: 1.5, backgroundColor: '#FFF6ED', flexDirection: 'column', alignItems: 'flex-start', marginBottom: 100 }]}
+          style={[styles.itemCard, { borderColor: '#2A9D8F', borderWidth: 1.5, backgroundColor: '#F0F8F6', flexDirection: 'column', alignItems: 'flex-start', marginBottom: 100 }]}
           onPress={() => onSelectItem('summary')}
           activeOpacity={0.85}
         >
@@ -119,18 +119,18 @@ const MultiItemAnalysisScreen: React.FC<MultiItemAnalysisScreenProps> = ({ items
               <Image
                 key={idx}
                 source={{ uri: img }}
-                style={{ width: 44, height: 44, borderRadius: 8, marginRight: 8, backgroundColor: '#eee', borderWidth: 1, borderColor: '#FFD2C2' }}
+                style={{ width: 44, height: 44, borderRadius: 8, marginRight: 8, backgroundColor: '#eee', borderWidth: 1, borderColor: '#C8E6E0' }}
                 resizeMode="cover"
               />
             ))}
           </ScrollView>
           <View style={{ flexDirection: 'row', alignItems: 'center', width: '100%' }}>
-            <View style={[styles.itemImage, { justifyContent: 'center', alignItems: 'center', backgroundColor: '#FFE0C7', marginRight: 16 }]}> 
-              <Ionicons name="stats-chart" size={36} color="#FE3301" />
-            </View>
+                          <View style={[styles.itemImage, { justifyContent: 'center', alignItems: 'center', backgroundColor: '#E8F4F1', marginRight: 16 }]}> 
+                <Ionicons name="stats-chart" size={36} color="#2A9D8F" />
+              </View>
             <View style={styles.itemInfo}>
               <Text style={styles.itemTitle}>Summary</Text>
-              <Text style={styles.itemCategory}>Unified Meal</Text>
+              <Text style={[styles.itemCategory, { color: '#2A9D8F' }]}>Unified Meal</Text>
               <Text style={styles.itemDesc} numberOfLines={2}>
                 View the stitched analysis for the whole meal ({images.length} images).
               </Text>
@@ -145,7 +145,7 @@ const MultiItemAnalysisScreen: React.FC<MultiItemAnalysisScreenProps> = ({ items
 const styles = StyleSheet.create({
   container: {
     flex: 1,
-    backgroundColor: '#F9F6EF',
+    backgroundColor: '#FFFFFF',
   },
   header: {
     flexDirection: 'row',
@@ -153,9 +153,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 18,
     paddingTop: 12,
     paddingBottom: 16,
-    backgroundColor: '#FFF6ED',
+    backgroundColor: '#FFFFFF',
     borderBottomWidth: 1,
-    borderBottomColor: '#FFE0C7',
+    borderBottomColor: '#E8F4F1',
     marginBottom: 8,
   },
   backButton: {
@@ -165,7 +165,7 @@ const styles = StyleSheet.create({
   headerTitle: {
     fontSize: 20,
     fontWeight: '700',
-    color: '#FE3301',
+    color: '#2A9D8F',
   },
   scrollContent: {
     padding: 18,

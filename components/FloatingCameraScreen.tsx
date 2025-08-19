@@ -13,6 +13,7 @@ import ImageAnalysisScreen from './analysis-screen-components/ImageAnalysisScree
 import MultiItemAnalysisScreen from './analysis-screen-components/MultiItemAnalysisScreen';
 import FamilyMemberSelector from './FamilyMemberSelector';
 import { compressImageIfTooLarge } from './imageUtils';
+import ModernLoader from './ModernLoader';
 
 const { width: SCREEN_WIDTH } = Dimensions.get('window');
 
@@ -73,6 +74,7 @@ const FloatingCameraScreen: React.FC<{ onBack?: () => void }> = ({ onBack }) => 
   const [showFooterUI, setShowFooterUI] = useState(false);
   const [showSourceModal, setShowSourceModal] = useState(false); // <-- new state
   const [isCompressing, setIsCompressing] = useState(false); // <-- new state for compression loading
+  const [loadingType, setLoadingType] = useState<'single-analysis' | 'comparison' | 'multi-analysis' | 'processing'>('processing');
   const footerAnim = useRef(new Animated.Value(0)).current;
   const modalScaleAnim = useRef(new Animated.Value(0.85)).current;
   const modalOpacityAnim = useRef(new Animated.Value(0)).current;
@@ -175,6 +177,7 @@ const FloatingCameraScreen: React.FC<{ onBack?: () => void }> = ({ onBack }) => 
       if (!result.canceled && result.assets && result.assets.length > 0) {
         const uri = result.assets[0].uri;
         
+        setLoadingType('processing');
         setIsCompressing(true); // Show loader
         try {
           const { uri: processedUri } = await compressImageIfTooLarge(uri);
@@ -214,6 +217,7 @@ const FloatingCameraScreen: React.FC<{ onBack?: () => void }> = ({ onBack }) => 
       if (!result.canceled && result.assets && result.assets.length > 0) {
         const uri = result.assets[0].uri;
         
+        setLoadingType('processing');
         setIsCompressing(true); // Show loader
         try {
           const { uri: processedUri } = await compressImageIfTooLarge(uri);
@@ -263,6 +267,14 @@ const FloatingCameraScreen: React.FC<{ onBack?: () => void }> = ({ onBack }) => 
     const medsForNowMapped = await fetchMedicationsForCurrentTime(userId);
 
     if (pendingAction === 'analysis') {
+      // Set loading type based on number of images
+      if (capturedImages.length === 1) {
+        setLoadingType('single-analysis');
+      } else {
+        setLoadingType('multi-analysis');
+      }
+      setLoading(true);
+      
       await handleSaveImages(
         capturedImages,
         userId,
@@ -281,6 +293,9 @@ const FloatingCameraScreen: React.FC<{ onBack?: () => void }> = ({ onBack }) => 
     } else if (pendingAction === 'comparison') {
       // Store the images before they get cleared
       setComparisonImages([...capturedImages]);
+      setLoadingType('comparison');
+      setLoading(true);
+      
       await handleComparisonHandler(
         capturedImages,
         userId,
@@ -380,7 +395,10 @@ const FloatingCameraScreen: React.FC<{ onBack?: () => void }> = ({ onBack }) => 
   if (loading) {
     return (
       <View style={[styles.container, { justifyContent: 'center', alignItems: 'center' }]}> 
-        <ActivityIndicator size="large" color="#007AFF" />
+        <ModernLoader 
+          visible={loading} 
+          type={loadingType}
+        />
       </View>
     );
   }
@@ -1608,7 +1626,7 @@ const styles = StyleSheet.create({
     borderRadius: 12,
     backgroundColor: '#f0f0f0',
   },
-  // Loading overlay styles
+  // Loading overlay styles for image compression
   loadingOverlay: {
     position: 'absolute',
     top: 0,

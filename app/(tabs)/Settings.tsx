@@ -9,6 +9,7 @@ import React, { useState, useEffect } from 'react';
 import { Alert, Image, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, View, ActivityIndicator, RefreshControl } from 'react-native';
 import { useOnboardingDataContext } from '@/app/(onboarding)/components/OnboardingDataContext';
 import { useFocusEffect } from '@react-navigation/native';
+import { deleteAccountService } from '@/services/deleteAccountService';
 
 // Utility function to clear onboarding status
 const clearOnboardingStatus = async (userId: string) => {
@@ -46,6 +47,7 @@ export default function SettingsScreen() {
   const { signOut, userId } = useAuth();
   const { user } = useUser();
   const [isSigningOut, setIsSigningOut] = useState(false);
+  const [isDeletingAccount, setIsDeletingAccount] = useState(false);
   const [showSignOutDialog, setShowSignOutDialog] = useState(false);
   const [showDeleteDialog, setShowDeleteDialog] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
@@ -122,15 +124,52 @@ export default function SettingsScreen() {
   };
 
   const handleDeleteAccount = async () => {
+    setIsDeletingAccount(true);
     try {
+      console.log('[Settings] Starting account deletion process...');
+      
+      // Get user email for backend deletion
+      const userEmail = user?.emailAddresses?.[0]?.emailAddress;
+      if (!userEmail) {
+        throw new Error('User email not found');
+      }
+
+      // First, delete data from backend
+      console.log('[Settings] Deleting data from backend...');
+      const deleteResult = await deleteAccountService.deleteAccount(userEmail);
+      
+      // Check if backend deletion was successful
+      if (!deleteAccountService.isDeletionSuccessful(deleteResult)) {
+        const errorMessage = deleteAccountService.getErrorMessage(deleteResult);
+        console.warn('[Settings] Backend deletion had issues:', errorMessage);
+        // Show warning but continue with Clerk deletion
+        Alert.alert(
+          'Warning', 
+          'Some data could not be deleted from our servers, but your account will still be deleted. Please contact support if you need assistance.',
+          [{ text: 'Continue', style: 'default' }]
+        );
+      } else {
+        console.log('[Settings] Backend deletion successful:', deleteResult.deletedTables);
+      }
+
+      // Then delete from Clerk
+      console.log('[Settings] Deleting account from Clerk...');
       await user?.delete();
+      
+      console.log('[Settings] Account deletion completed successfully');
+      
       // Wait for dialog exit animation before navigating
       setTimeout(() => {
         router.replace('/(auth)/welcome');
       }, 200);
     } catch (error) {
-      Alert.alert('Error', 'Failed to delete account. Please try again.');
+      console.error('[Settings] Error deleting account:', error);
+      Alert.alert(
+        'Error', 
+        `Failed to delete account: ${error instanceof Error ? error.message : 'Unknown error'}. Please try again.`
+      );
     } finally {
+      setIsDeletingAccount(false);
       setShowDeleteDialog(false);
     }
   };
@@ -362,21 +401,28 @@ export default function SettingsScreen() {
           <TouchableOpacity 
             style={styles.settingItem} 
             onPress={() => setShowDeleteDialog(true)}
+            disabled={isDeletingAccount}
           >
             <View style={styles.settingContent}>
               <Ionicons name="trash-outline" size={24} color="#FF4B2B" />
               <View style={styles.settingText}>
-                <Text style={[styles.settingLabel, { color: '#FF4B2B' }]}>Delete Account</Text>
+                <Text style={[styles.settingLabel, { color: '#FF4B2B' }]}>
+                  {isDeletingAccount ? 'Deleting Account...' : 'Delete Account'}
+                </Text>
                 <Text style={styles.settingDescription}>
-                  Permanently delete your account
+                  {isDeletingAccount ? 'Please wait while we delete your data' : 'Permanently delete your account'}
                 </Text>
               </View>
             </View>
-            <Ionicons 
-              name="chevron-forward" 
-              size={20} 
-              color="#999" 
-            />
+            {isDeletingAccount ? (
+              <ActivityIndicator size="small" color="#FF4B2B" />
+            ) : (
+              <Ionicons 
+                name="chevron-forward" 
+                size={20} 
+                color="#999" 
+              />
+            )}
           </TouchableOpacity>
         </View>
         <View style={styles.section}>
@@ -447,12 +493,13 @@ export default function SettingsScreen() {
       <ConfirmationDialog
         visible={showDeleteDialog}
         title="Delete Account"
-        message="Are you sure you want to delete your account? This action cannot be undone."
+        message="Are you sure you want to delete your account? This will permanently remove all your data from our servers and cannot be undone."
         confirmText="Delete"
         cancelText="Cancel"
         onConfirm={handleDeleteAccount}
         onCancel={() => setShowDeleteDialog(false)}
         confirmType="danger"
+        isLoading={isDeletingAccount}
       />
 
       {/* Profile Edit Screen */}
